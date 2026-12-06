@@ -194,6 +194,14 @@ $('exportBtn').onclick=async()=>{
  if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Этот браузер не поддерживает запись видео. Попробуй обновить iOS и Safari.';return}
  stop();
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
+ try{
+  await Promise.all(photos.map(p=>p.img&&p.img.decode?p.img.decode():Promise.resolve()));
+  adaptCanvasToFirstPhoto();
+  drawStill();
+ }catch(e){
+  $('exportStatus').textContent='Не удалось загрузить одну из фотографий. Попробуй добавить её ещё раз.';
+  btn.disabled=false;btn.textContent='✨ Создать видео';return;
+ }
  $('exportStatus').textContent='Подготавливаю ролик. Не закрывай страницу.';
  const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
  const mime=chooseMime();
