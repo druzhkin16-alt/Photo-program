@@ -236,14 +236,35 @@ function drawMedia(p){
  if(p.isVideo){const v=p.video;if(v.readyState<2)return;const scale=Math.min(W/v.videoWidth,H/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;ctx.fillStyle='#09070e';ctx.fillRect(0,0,W,H);ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh)}
  else if(p.img&&p.img.complete)cover(p.img,1);
 }
+async function prepareFrame(time,s=settings()){
+ const total=timelineLength(s),t=Math.max(0,Math.min(time,total-1));
+ let idx=0,base=0;
+ for(let i=0;i<photos.length;i++){const span=slideDurationMs(photos[i],s)-transitionDuration(i,s);if(t<base+span||i===photos.length-1){idx=i;break}base+=span}
+ const p=photos[idx];
+ if(p.isVideo){
+  const v=p.video;
+  if(v.readyState<2)await new Promise((resolve,reject)=>{v.addEventListener('loadeddata',resolve,{once:true});v.addEventListener('error',reject,{once:true});v.load()});
+ }else{
+  const img=ensureImage(p);
+  if(!img.complete)await new Promise((resolve,reject)=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',reject,{once:true})});
+  if(img.decode)await img.decode().catch(()=>{});
+ }
+ if(idx>0&&transitionDuration(idx,s)>0){
+  const prev=photos[idx-1];
+  if(!prev.isVideo){const img=ensureImage(prev);if(!img.complete)await new Promise((resolve,reject)=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',reject,{once:true})});}
+ }
+ releaseFarImages(idx);
+ return idx;
+}
 function renderFrame(time,forExport=false){
  if(!photos.length)return;
  const s=settings(),total=timelineLength(s),t=Math.max(0,Math.min(time,total-1));
  let idx=0,elapsed=0,base=0;
  for(let i=0;i<photos.length;i++){const dur=slideDurationMs(photos[i],s),span=dur-transitionDuration(i,s);if(t<base+span||i===photos.length-1){idx=i;elapsed=t-base;break}base+=span}
  const p=photos[idx],duration=slideDurationMs(p,s);
+ releaseFarImages(idx);
  if(p.isVideo){const v=p.video;if(v.readyState>=2){const target=Math.min(Math.max(0,elapsed/1000),Math.max(0,(v.duration||1)-.05));if(Math.abs(v.currentTime-target)>.35){try{v.currentTime=target}catch(e){}}if(v.paused)v.play().catch(()=>{})}}
- else if(!p.img||!p.img.complete)return;
+ else {ensureImage(p);if(!p.img||!p.img.complete)return}
  photos.forEach((item,i)=>{if(item.isVideo&&i!==idx&&!item.video.paused)item.video.pause()});
  ctx.save();ctx.filter=filterFor(s.effect);drawMedia(p);ctx.restore();
  const currentTransition=boundaryTransition(idx,s),currentFade=transitionDuration(idx,s);
@@ -313,13 +334,19 @@ $('exportBtn').onclick=async()=>{
  stop();
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
  try{
-  await Promise.all(photos.map(p=>p.isVideo?(p.video.readyState>=2?Promise.resolve():new Promise((resolve,reject)=>{p.video.addEventListener('loadeddata',resolve,{once:true});p.video.addEventListener('error',()=>reject(new Error('video-load')), {once:true});p.video.load()})):(p.img&&p.img.decode?p.img.decode():Promise.resolve())));
   const quality=$('quality').value;
   const maxDimension=quality==='4k'?3840:quality==='720'?1280:1920;
+  if(photos[0].isVideo){
+   const v=photos[0].video;
+   if(v.readyState<1)await new Promise((resolve,reject)=>{v.addEventListener('loadedmetadata',resolve,{once:true});v.addEventListener('error',reject,{once:true});v.load()});
+  }else{
+   const first=ensureImage(photos[0]);
+   if(!first.complete)await new Promise((resolve,reject)=>{first.addEventListener('load',resolve,{once:true});first.addEventListener('error',reject,{once:true})});
+  }
   adaptCanvasToFirstPhoto(maxDimension);
   drawStill();
  }catch(e){
-  $('exportStatus').textContent='Не удалось загрузить одну из фотографий. Попробуй добавить её ещё раз.';
+  $('exportStatus').textContent='Не удалось загрузить первую фотографию. Попробуй добавить её ещё раз.';
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
  }
  $('exportStatus').textContent='Подготавливаю ролик. Не закрывай страницу.';
@@ -369,12 +396,18 @@ $('exportBtn').onclick=async()=>{
  if(musicUrl){audio.currentTime=0;applyMusicFade(0,total);audio.play().catch(()=>{})}
  recorder.start(250);
  const start=performance.now();
- const exportTick=now=>{
+ const exportTick=async now=>{
   const elapsed=now-start;
-  applyMusicFade(elapsed,total);renderFrame(Math.min(elapsed,total-1),true);
-  $('bar').style.width=Math.min(100,elapsed/total*100)+'%';
-  $('exportStatus').textContent='Создаю видео… '+Math.min(100,Math.round(elapsed/total*100))+'%';
-  if(elapsed<total){raf=requestAnimationFrame(exportTick)}else{recorder.stop()}
+  try{
+   await prepareFrame(Math.min(elapsed,total-1),s);
+   applyMusicFade(elapsed,total);renderFrame(Math.min(elapsed,total-1),true);
+   $('bar').style.width=Math.min(100,elapsed/total*100)+'%';
+   $('exportStatus').textContent='Создаю видео… '+Math.min(100,Math.round(elapsed/total*100))+'%';
+   if(elapsed<total){raf=requestAnimationFrame(exportTick)}else{recorder.stop()}
+  }catch(err){
+   $('exportStatus').textContent='Не удалось обработать фото или видео. Попробуй удалить повреждённый файл.';
+   recorder.stop();
+  }
  };
  raf=requestAnimationFrame(exportTick);
 };
