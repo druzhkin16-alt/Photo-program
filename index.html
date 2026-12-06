@@ -65,7 +65,8 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
    <div class="panel">
     <h2>📲 Сохранить видео</h2>
     <button class="primary wide" id="exportBtn">✨ Создать видео</button>
-    <div class="note">После создания откроется меню «Поделиться». Выбери «Сохранить видео» или «Сохранить в Файлы». Формат зависит от возможностей Safari на твоём iPhone.</div>
+    <button class="soft wide" id="shareBtn" style="display:none;margin-top:10px">📲 Поделиться / сохранить видео</button>
+    <div class="note">Когда видео будет готово, нажми «Поделиться / сохранить видео» и выбери «Сохранить видео» или «Сохранить в Файлы».</div>
     <div class="status" id="exportStatus"></div>
    </div>
   </section>
@@ -76,7 +77,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 <script>
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
-let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false;
+let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null;
 const W=1280,H=720;
 function say(t){$('status').textContent=t}
 function updateList(){
@@ -164,6 +165,23 @@ function chooseMime(){
  const types=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
  return types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
 }
+$('shareBtn').onclick=async()=>{
+ if(!pendingVideoFile){$('exportStatus').textContent='Сначала создай видео.';return}
+ const file=pendingVideoFile;
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'Моё видео'});
+   $('exportStatus').textContent='Готово! Видео можно сохранить в Фото или Файлы.';
+  }else{
+   const url=URL.createObjectURL(file),a=document.createElement('a');
+   a.href=url;a.download=file.name;a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   $('exportStatus').textContent='Видео загружено. Открой файл и сохрани его в Фото.';
+  }
+ }catch(err){
+  if(err.name!=='AbortError')$('exportStatus').textContent='Не удалось открыть меню. Нажми кнопку ещё раз.';
+ }
+};
 $('exportBtn').onclick=async()=>{
  if(!photos.length){$('exportStatus').textContent='Сначала добавь фотографии.';return}
  if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Этот браузер не поддерживает запись видео. Попробуй обновить iOS и Safari.';return}
@@ -191,12 +209,9 @@ $('exportBtn').onclick=async()=>{
   if(musicUrl)audio.pause();
   const blob=new Blob(chunks,{type:recorder.mimeType||mime});
   const ext=(blob.type.includes('mp4')?'mp4':'webm');
-  const file=new File([blob],'foto-video.'+ext,{type:blob.type});
-  $('exportStatus').textContent='Видео готово! Открываю меню сохранения…';
-  try{
-   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Моё видео'});}
-   else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('exportStatus').textContent='Видео загружено. Открой файл и сохрани его в Фото.'}
-  }catch(err){if(err.name!=='AbortError'){$('exportStatus').textContent='Видео создано, но меню сохранения не открылось. Попробуй ещё раз.'}}
+  pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
+  $('shareBtn').style.display='block';
+  $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
   btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());drawStill();
  };
  if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
