@@ -119,9 +119,9 @@ function saveProject(){
   });
  }).catch(()=>say('Не удалось сохранить проект. Возможно, не хватает места на устройстве.'));
 }
-function makePhotoItem(file,transition=null,thumb=''){
+function makePhotoItem(file,transition=null,thumb='',kind=null){
  const url=URL.createObjectURL(file);
- if(file.type.startsWith('video/')){
+ if(kind==='video'||(kind!=='image'&&file.type.startsWith('video/'))){
   const video=document.createElement('video');video.src=url;video.preload='metadata';video.playsInline=true;
   const item={file,url,video,isVideo:true,thumb,transition};
   video.addEventListener('loadedmetadata',()=>{
@@ -199,12 +199,7 @@ $('photosInput').addEventListener('change',e=>{
   try{
    const kind=classifyMediaFile(file);
    if(!kind){skipped++;return}
-   const item=makePhotoItem(file);
-   if(kind==='video'&&!item.isVideo){
-    URL.revokeObjectURL(item.url);
-    const video=document.createElement('video');video.src=item.url;video.preload='metadata';video.playsInline=true;
-    item.video=video;item.isVideo=true;
-   }
+   const item=makePhotoItem(file,null,'',kind);
    photos.push(item);added++;
   }catch(err){skipped++}
  });
