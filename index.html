@@ -304,7 +304,19 @@ $('exportBtn').onclick=async()=>{
  };
  raf=requestAnimationFrame(exportTick);
 };
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){
+ window.addEventListener('load',async()=>{
+  try{
+   const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+   reg.update().catch(()=>{});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+   let refreshing=false;
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;refreshing=true;window.location.reload();
+   });
+  }catch(e){}
+ });
+}
 drawStill();
 </script>
 </body></html>
