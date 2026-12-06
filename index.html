@@ -206,14 +206,27 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- let stream=canvas.captureStream(30),audioTrack=null;
+ let stream=canvas.captureStream(30),audioContext=null,audioDestination=null;
  const audio=$('music');
  try{
   if(musicUrl){
-   const capture=audio.captureStream?audio.captureStream():audio.mozCaptureStream?audio.mozCaptureStream():null;
-   if(capture&&capture.getAudioTracks().length){audioTrack=capture.getAudioTracks()[0];stream.addTrack(audioTrack)}
+   const AudioCtx=window.AudioContext||window.webkitAudioContext;
+   if(AudioCtx){
+    audioContext=new AudioCtx();
+    await audioContext.resume();
+    const source=audioContext.createMediaElementSource(audio);
+    audioDestination=audioContext.createMediaStreamDestination();
+    source.connect(audioDestination);
+    source.connect(audioContext.destination);
+    audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+   }
   }
- }catch(err){}
+ }catch(err){
+  $('exportStatus').textContent='Не удалось подключить звук. Попробуй выбрать аудиофайл ещё раз.';
+  stream.getTracks().forEach(t=>t.stop());
+  if(audioContext)audioContext.close().catch(()=>{});
+  btn.disabled=false;btn.textContent='✨ Создать видео';return;
+ }
  const chunks=[];
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000})}
@@ -227,7 +240,7 @@ $('exportBtn').onclick=async()=>{
   pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
   $('shareBtn').style.display='block';
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
-  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());drawStill();
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
  };
  if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
  recorder.start(250);
