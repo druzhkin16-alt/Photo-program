@@ -206,23 +206,26 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- let stream=canvas.captureStream(30),audioContext=null,audioDestination=null;
+ let stream=canvas.captureStream(30),audioContext=null,audioDestination=null,micStream=null;
  const audio=$('music');
  try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AudioCtx)throw new Error('audio-unavailable');
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  audioContext=new AudioCtx();
+  await audioContext.resume();
+  audioDestination=audioContext.createMediaStreamDestination();
+  const micSource=audioContext.createMediaStreamSource(micStream);
+  micSource.connect(audioDestination);
   if(musicUrl){
-   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-   if(AudioCtx){
-    audioContext=new AudioCtx();
-    await audioContext.resume();
-    const source=audioContext.createMediaElementSource(audio);
-    audioDestination=audioContext.createMediaStreamDestination();
-    source.connect(audioDestination);
-    source.connect(audioContext.destination);
-    audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-   }
+   const musicSource=audioContext.createMediaElementSource(audio);
+   musicSource.connect(audioDestination);
+   musicSource.connect(audioContext.destination);
   }
+  audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }catch(err){
-  $('exportStatus').textContent='Не удалось подключить звук. Попробуй выбрать аудиофайл ещё раз.';
+  $('exportStatus').textContent=err.name==='NotAllowedError'?'Разреши сайту доступ к микрофону в настройках Safari и попробуй снова.':'Не удалось включить микрофон. Проверь поддержку микрофона и попробуй ещё раз.';
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
   stream.getTracks().forEach(t=>t.stop());
   if(audioContext)audioContext.close().catch(()=>{});
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
@@ -240,7 +243,7 @@ $('exportBtn').onclick=async()=>{
   pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
   $('shareBtn').style.display='block';
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
-  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(micStream)micStream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
  };
  if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
  recorder.start(250);
