@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ФотоВИДЕО">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ФотоВИДЕО</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--panel:#1b1728;--panel2:#241e35;--muted:#aaa2bd;--text:#fff;--pink:#ff77b7;--violet:#a88bff;--line:#39314d}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(ellipse at 10% 0%,#302044 0,transparent 42%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{max-width:760px;margin:auto;padding:18px 16px 34px}.top{display:flex;align-items:center;justify-content:space-between;margin:5px 0 18px}.brand{font-size:23px;font-weight:850;letter-spacing:-.7px}.brand span{background:linear-gradient(90deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}.tag{font-size:11px;color:#d4c8ed;background:#332744;border:1px solid #554268;border-radius:20px;padding:6px 10px}
+h2{font-size:15px;margin:0 0 11px}.sub{color:var(--muted);font-size:12px;margin-top:4px}.panel{background:linear-gradient(145deg,#211b30,#191524);border:1px solid var(--line);border-radius:20px;padding:15px;margin-bottom:14px;box-shadow:0 12px 30px #0002}
+.preview{position:relative;overflow:hidden;border-radius:16px;background:#09070e;aspect-ratio:16/9;display:grid;place-items:center}.preview canvas{width:100%;height:100%;object-fit:contain}.empty{position:absolute;text-align:center;color:#b9afca;padding:20px}.empty b{display:block;color:white;margin-bottom:6px;font-size:15px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button,.filebtn{border:0;border-radius:13px;padding:12px 14px;background:#342947;color:white;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}.primary{background:linear-gradient(100deg,#ee69a8,#8768ed);color:white;box-shadow:0 6px 18px #a04f9a44}.soft{background:#30273f}.danger{background:#4a263b;color:#ffc4dc}.filebtn input{display:none}.wide{width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:#c5bbd5;font-size:12px;margin:0 0 6px}.field input[type=text],.field input[type=number],.field select{width:100%;background:#120f1c;color:white;border:1px solid #4a405d;border-radius:11px;padding:11px;font-size:14px;outline:none}.field input[type=range]{width:100%;accent-color:#d77bd2}.field.full{grid-column:1/-1}
+.photos{display:flex;flex-direction:column;gap:8px}.photo{display:flex;align-items:center;gap:10px;background:#15111f;border:1px solid #393149;padding:7px;border-radius:13px}.photo img{width:58px;height:48px;object-fit:cover;border-radius:8px}.photo .name{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.photo .mini{padding:7px 9px;border-radius:9px;font-size:12px}.photo .mini:disabled{opacity:.3}
+.note{font-size:11px;line-height:1.45;color:#a99fb9;margin-top:9px}.status{font-size:12px;color:#e5c8ff;min-height:18px;margin-top:9px}.progress{height:6px;background:#342b43;border-radius:9px;overflow:hidden;margin-top:8px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--violet));transition:width .2s}
+footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
+@media(min-width:650px){.app{padding:24px}.workspace{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}.workspace .panel{margin-bottom:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top"><div class="brand">✨ <span>ФотоВИДЕО</span></div><div class="tag">ТВОЯ ФОТОИСТОРИЯ</div></header>
+ <div class="workspace">
+  <section>
+   <div class="panel">
+    <h2>🎬 Предпросмотр</h2>
+    <div class="preview"><canvas id="canvas" width="1280" height="720"></canvas><div class="empty" id="empty"><b>Твоя история начинается здесь</b>Добавь фотографии, чтобы увидеть слайд-шоу ✨</div></div>
+    <div class="actions">
+     <button class="primary" id="playBtn">▶ Просмотр</button>
+     <button class="soft" id="stopBtn">■ Стоп</button>
+    </div>
+    <div class="status" id="status" aria-live="polite">Добавь фотографии, чтобы начать.</div>
+    <div class="progress"><div id="bar"></div></div>
+   </div>
+   <div class="panel">
+    <h2>🖼️ Мои фотографии <span class="sub" id="photoCount">0 фото</span></h2>
+    <label class="filebtn primary">＋ Добавить фотографии<input id="photosInput" type="file" accept="image/*" multiple></label>
+    <div class="photos" id="photosList" style="margin-top:12px"></div>
+    <div class="note">Можно менять порядок кнопками ↑ и ↓. Фотографии обрабатываются в браузере на твоём устройстве.</div>
+   </div>
+  </section>
+  <section>
+   <div class="panel">
+    <h2>💖 Настройки видео</h2>
+    <div class="grid">
+     <div class="field"><label for="duration">Время на фото</label><select id="duration"><option value="2">2 секунды</option><option value="3" selected>3 секунды</option><option value="4">4 секунды</option><option value="5">5 секунд</option><option value="7">7 секунд</option></select></div>
+     <div class="field"><label for="transition">Переход</label><select id="transition"><option value="fade">Растворение</option><option value="none">Без перехода</option></select></div>
+     <div class="field full"><label for="effect">Эффект фотографий</label><select id="effect"><option value="none">Оригинал</option><option value="zoom">Мягкое приближение</option><option value="bw">Чёрно-белый</option><option value="sepia">Сепия</option><option value="vivid">Яркие цвета</option><option value="dream">Розовая мечта ✨</option></select></div>
+     <div class="field full"><label for="caption">Надпись на видео</label><input id="caption" type="text" maxlength="70" placeholder="Например: Лучшие моменты ❤️"></div>
+    </div>
+   </div>
+   <div class="panel">
+    <h2>🎵 Музыка</h2>
+    <label class="filebtn soft">＋ Выбрать аудиофайл<input id="musicInput" type="file" accept="audio/*"></label>
+    <div class="sub" id="musicName" style="margin-top:9px">Музыка не выбрана</div>
+    <div class="note">Выбери аудиофайл из приложения «Файлы». Видеозапись со звуком зависит от поддержки браузером iPhone.</div>
+   </div>
+   <div class="panel">
+    <h2>📲 Сохранить видео</h2>
+    <button class="primary wide" id="exportBtn">✨ Создать видео</button>
+    <div class="note">После создания откроется меню «Поделиться». Выбери «Сохранить видео» или «Сохранить в Файлы». Формат зависит от возможностей Safari на твоём iPhone.</div>
+    <div class="status" id="exportStatus"></div>
+   </div>
+  </section>
+ </div>
+ <footer>ФотоВИДЕО · Твои фотографии остаются на устройстве</footer>
+</div>
+<audio id="music" loop></audio>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false;
+const W=1280,H=720;
+function say(t){$('status').textContent=t}
+function updateList(){
+ $('photosList').innerHTML='';
+ photos.forEach((p,i)=>{
+  const row=document.createElement('div');row.className='photo';
+  const img=document.createElement('img');img.src=p.url;
+  const name=document.createElement('div');name.className='name';name.textContent=p.file.name;
+  const up=document.createElement('button');up.className='mini';up.textContent='↑';up.disabled=i===0;up.onclick=()=>move(i,-1);
+  const down=document.createElement('button');down.className='mini';down.textContent='↓';down.disabled=i===photos.length-1;down.onclick=()=>move(i,1);
+  const del=document.createElement('button');del.className='mini danger';del.textContent='×';del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);updateList();drawStill()};
+  row.append(img,name,up,down,del);$('photosList').append(row);
+ });
+ $('photoCount').textContent=photos.length+' фото';
+ $('empty').style.display=photos.length?'none':'block';
+}
+function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];updateList();drawStill()}
+$('photosInput').addEventListener('change',e=>{
+ [...e.target.files].forEach(file=>{if(file.type.startsWith('image/'))photos.push({file,url:URL.createObjectURL(file),img:null})});
+ photos.forEach(p=>{if(!p.img){p.img=new Image();p.img.src=p.url}});
+ updateList();drawStill();say('Фотографии добавлены. Можно включить просмотр!');
+ e.target.value='';
+});
+$('musicInput').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(musicUrl)URL.revokeObjectURL(musicUrl);
+ musicUrl=URL.createObjectURL(f);$('music').src=musicUrl;$('musicName').textContent=f.name;
+});
+function settings(){return {duration:+$('duration').value,transition:$('transition').value,effect:$('effect').value,caption:$('caption').value.trim()}}
+function cover(img,scale=1){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+ const base=Math.max(W/iw,H/ih)*scale,sw=W/base,sh=H/base;
+ const sx=(iw-sw)/2,sy=(ih-sh)/2;
+ ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+}
+function filterFor(effect){
+ if(effect==='bw')return 'grayscale(1)';
+ if(effect==='sepia')return 'sepia(0.85) saturate(0.8)';
+ if(effect==='vivid')return 'saturate(1.45) contrast(1.08)';
+ if(effect==='dream')return 'saturate(1.25) sepia(0.12) brightness(1.08)';
+ return 'none';
+}
+function renderFrame(time,forExport=false){
+ if(!photos.length)return;
+ const s=settings(),per=s.duration*1000,fade=s.transition==='fade'?550:0;
+ const total=photos.length*per-(photos.length-1)*fade;
+ const t=Math.max(0,Math.min(time,total-1));
+ let idx=0,local=0,base=0;
+ for(let i=0;i<photos.length;i++){
+  const span=per-(i?fade:0);
+  if(t<base+span||i===photos.length-1){idx=i;local=(t-base)/per;break}
+  base+=span;
+ }
+ const p=photos[idx];if(!p.img||!p.img.complete)return;
+ ctx.save();ctx.filter=filterFor(s.effect);
+ let zoom=s.effect==='zoom'?1+Math.min(1,Math.max(0,local))*0.065:1;
+ cover(p.img,zoom);
+ ctx.restore();
+ // dissolve at the beginning of each slide
+ if(fade&&idx>0&&local<fade/per){
+  const prev=photos[idx-1];if(prev.img&&prev.img.complete){
+   ctx.save();ctx.globalAlpha=1-Math.max(0,local*per/fade);ctx.filter=filterFor(s.effect);cover(prev.img,1);ctx.restore();
+  }
+ }
+ if(s.caption){
+  ctx.save();ctx.font='bold 46px -apple-system, Arial';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.lineWidth=7;ctx.strokeStyle='rgba(20,10,30,.7)';ctx.fillStyle='white';
+  const txt=s.caption.length>45?s.caption.slice(0,45)+'…':s.caption;
+  ctx.strokeText(txt,W/2,H-55, W-100);ctx.fillText(txt,W/2,H-55,W-100);ctx.restore();
+ }
+ if(!forExport)$('bar').style.width=(t/total*100)+'%';
+}
+function drawStill(){if(photos.length)renderFrame(0);else{ctx.fillStyle='#09070e';ctx.fillRect(0,0,W,H)}}
+function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;$('playBtn').textContent='▶ Просмотр';$('music').pause();$('music').currentTime=0}
+function tick(now){if(!playing)return;const total=photos.length*settings().duration*1000-(photos.length-1)*(settings().transition==='fade'?550:0);let t=now-startedAt;if(t>=total){stop();$('bar').style.width='100%';say('Просмотр завершён ✨');return}renderFrame(t);raf=requestAnimationFrame(tick)}
+$('playBtn').onclick=()=>{
+ if(!photos.length){say('Сначала добавь фотографии.');return}
+ stop();playing=true;startedAt=performance.now();$('playBtn').textContent='▶ Идёт просмотр';say('Смотрим твою фотоисторию…');
+ if(musicUrl){$('music').currentTime=0;$('music').play().catch(()=>{})}
+ raf=requestAnimationFrame(tick);
+};
+$('stopBtn').onclick=()=>{stop();$('bar').style.width='0%';drawStill();say('Просмотр остановлен.')};
+['duration','transition','effect','caption'].forEach(id=>$(id).addEventListener('change',drawStill));
+function chooseMime(){
+ const types=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+ return types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+}
+$('exportBtn').onclick=async()=>{
+ if(!photos.length){$('exportStatus').textContent='Сначала добавь фотографии.';return}
+ if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Этот браузер не поддерживает запись видео. Попробуй обновить iOS и Safari.';return}
+ stop();
+ const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
+ $('exportStatus').textContent='Подготавливаю ролик. Не закрывай страницу.';
+ const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
+ const mime=chooseMime();
+ if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
+ let stream=canvas.captureStream(30),audioTrack=null;
+ const audio=$('music');
+ try{
+  if(musicUrl){
+   const capture=audio.captureStream?audio.captureStream():audio.mozCaptureStream?audio.mozCaptureStream():null;
+   if(capture&&capture.getAudioTracks().length){audioTrack=capture.getAudioTracks()[0];stream.addTrack(audioTrack)}
+  }
+ }catch(err){}
+ const chunks=[];
+ let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000})}
+ catch(e){recorder=new MediaRecorder(stream)}
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recorder.onerror=()=>{$('exportStatus').textContent='Ошибка записи. Попробуй ещё раз.';btn.disabled=false;btn.textContent='✨ Создать видео';stop()};
+ recorder.onstop=async()=>{
+  if(musicUrl)audio.pause();
+  const blob=new Blob(chunks,{type:recorder.mimeType||mime});
+  const ext=(blob.type.includes('mp4')?'mp4':'webm');
+  const file=new File([blob],'foto-video.'+ext,{type:blob.type});
+  $('exportStatus').textContent='Видео готово! Открываю меню сохранения…';
+  try{
+   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Моё видео'});}
+   else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('exportStatus').textContent='Видео загружено. Открой файл и сохрани его в Фото.'}
+  }catch(err){if(err.name!=='AbortError'){$('exportStatus').textContent='Видео создано, но меню сохранения не открылось. Попробуй ещё раз.'}}
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());drawStill();
+ };
+ if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
+ recorder.start(250);
+ const start=performance.now();
+ const exportTick=now=>{
+  const elapsed=now-start;
+  renderFrame(Math.min(elapsed,total-1),true);
+  $('bar').style.width=Math.min(100,elapsed/total*100)+'%';
+  $('exportStatus').textContent='Создаю видео… '+Math.min(100,Math.round(elapsed/total*100))+'%';
+  if(elapsed<total){raf=requestAnimationFrame(exportTick)}else{recorder.stop()}
+ };
+ raf=requestAnimationFrame(exportTick);
+};
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+drawStill();
+</script>
+</body></html>
