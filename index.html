@@ -152,7 +152,7 @@ async function restoreProject(){
   const records=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').get('current');req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
   if(!records.length)return;
   restoringProject=true;
-  records.forEach(rec=>{const file=new File([rec.blob],rec.name||'photo',{type:rec.type||rec.blob.type||'application/octet-stream'});photos.push(makePhotoItem(file,rec.transition,rec.thumb))});
+  records.forEach(rec=>{const file=new File([rec.blob],rec.name||'photo',{type:rec.type||rec.blob.type||'application/octet-stream'});photos.push(makePhotoItem(file,rec.transition,rec.thumb,rec.isVideo?'video':'image'))});
   restoringProject=false;updateList();
   const first=photos[0];
   if(first&&!first.isVideo){ensureImage(first)}
@@ -360,7 +360,7 @@ $('exportBtn').onclick=async()=>{
  const audio=$('music');
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(AudioCtx&&(musicUrl||photos.some(p=>p.isVideo))){
+  if(AudioCtx&&(musicUrl||micStream||photos.some(p=>p.isVideo))){
    if(!sharedAudioContext){
     try{sharedAudioContext=new AudioCtx({sampleRate:48000})}catch(e){sharedAudioContext=new AudioCtx()}
    }
@@ -401,6 +401,13 @@ $('exportBtn').onclick=async()=>{
    const first=ensureImage(photos[0]);
    if(!first.complete)await new Promise((resolve,reject)=>{first.addEventListener('load',resolve,{once:true});first.addEventListener('error',reject,{once:true})});
   }
+  await Promise.all(photos.filter(p=>p.isVideo).map(p=>new Promise((resolve,reject)=>{
+   if(p.video.readyState>=1&&Number.isFinite(p.video.duration))return resolve();
+   const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error('video-metadata'))};
+   const cleanup=()=>{p.video.removeEventListener('loadedmetadata',done);p.video.removeEventListener('error',fail)};
+   p.video.addEventListener('loadedmetadata',done,{once:true});p.video.addEventListener('error',fail,{once:true});
+   p.video.preload='auto';p.video.load();
+  })));
   adaptCanvasToFirstPhoto(pixelBudget);
   drawStill();
  }catch(e){
@@ -411,8 +418,8 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),total=timelineLength(s);
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- await audioResumePromise;
- let stream=canvas.captureStream(30);
+ await audioResumePromise.catch(()=>{});
+ stream=canvas.captureStream(30);
  if(audioDestination){
   audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
@@ -421,7 +428,7 @@ $('exportBtn').onclick=async()=>{
  if(micStream&&!audioDestination){
   micStream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
- if((audioDestination||micStream)&&!stream.getAudioTracks().length)throw new Error('no-audio-track');
+ if((audioDestination||micStream)&&!stream.getAudioTracks().length){$('exportStatus').textContent='Браузер не передал звуковую дорожку. Проверь микрофон или аудиофайл и попробуй снова.';stream.getTracks().forEach(track=>track.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(track=>track.stop());btn.disabled=false;btn.textContent='✨ Создать видео';return;}
  const chunks=[];
  let recorder;
  const videoBitrate=quality==='4k'?35000000:quality==='720'?5000000:12000000;
