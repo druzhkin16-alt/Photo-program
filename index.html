@@ -69,6 +69,12 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     <div class="note">Выбери аудиофайл из приложения «Файлы». Видеозапись со звуком зависит от поддержки браузером iPhone.</div>
    </div>
    <div class="panel">
+    <h2>🔎 Найти песню на YouTube</h2>
+    <div class="field"><label for="youtubeSearch">Название песни или исполнитель</label><input id="youtubeSearch" type="text" placeholder="Например: любимая песня"></div>
+    <button class="primary wide" id="youtubeSearchBtn" style="margin-top:10px">▶ Искать песни на YouTube</button>
+    <div class="note">Откроется поиск YouTube. Выбирай музыку, которую разрешено использовать. Чтобы добавить её в видео, выбери аудиофайл отдельно в разделе «Музыка».</div>
+   </div>
+   <div class="panel">
     <h2>📲 Сохранить видео</h2>
     <button class="primary wide" id="exportBtn">✨ Создать видео</button>
     <button class="soft wide" id="shareBtn" style="display:none;margin-top:10px">📲 Поделиться / сохранить видео</button>
@@ -132,6 +138,12 @@ $('micBtn').onclick=async()=>{
   $('micStatus').textContent=err.name==='NotAllowedError'?'Нет доступа к микрофону. Разреши его для сайта в настройках Safari.':'Не удалось включить микрофон в этом браузере.';
  }
 };
+$('youtubeSearchBtn').onclick=()=>{
+ const q=$('youtubeSearch').value.trim();
+ if(!q){$('exportStatus').textContent='Сначала напиши название песни или исполнителя.';return}
+ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');
+};
+$('youtubeSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('youtubeSearchBtn').click()});
 $('musicInput').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  if(musicUrl)URL.revokeObjectURL(musicUrl);
