@@ -183,10 +183,37 @@ function updateList(){
  $('empty').style.display=photos.length?'none':'block';
 }
 function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];saveProject();updateList();drawStill()}
+function classifyMediaFile(file){
+ const type=(file.type||'').toLowerCase();
+ const ext=(file.name||'').split('.').pop().toLowerCase();
+ const imageExt=['jpg','jpeg','png','gif','webp','heic','heif','bmp','tif','tiff','avif'];
+ const videoExt=['mp4','mov','m4v','webm','3gp','3gpp','avi','mkv'];
+ if(type.startsWith('image/')||imageExt.includes(ext))return 'image';
+ if(type.startsWith('video/')||videoExt.includes(ext))return 'video';
+ return '';
+}
 $('photosInput').addEventListener('change',e=>{
- [...e.target.files].forEach(file=>{if(file.type.startsWith('image/')||file.type.startsWith('video/'))photos.push(makePhotoItem(file))});
+ const selected=Array.from(e.target.files||[]);
+ let added=0,skipped=0;
+ selected.forEach(file=>{
+  try{
+   const kind=classifyMediaFile(file);
+   if(!kind){skipped++;return}
+   const item=makePhotoItem(file);
+   if(kind==='video'&&!item.isVideo){
+    URL.revokeObjectURL(item.url);
+    const video=document.createElement('video');video.src=item.url;video.preload='metadata';video.playsInline=true;
+    item.video=video;item.isVideo=true;
+   }
+   photos.push(item);added++;
+  }catch(err){skipped++}
+ });
  if(photos[0]&&!photos[0].isVideo)ensureImage(photos[0]);else if(photos[0]?.isVideo&&photos[0].video.readyState>=1)adaptCanvasToFirstPhoto();
- updateList();drawStill();saveProject();say(photos.length+' элементов. Для стабильной работы большие фото загружаются по очереди.');e.target.value='';
+ updateList();drawStill();saveProject();
+ if(added)say('Добавлено: '+added+'. Всего в проекте: '+photos.length+'.');
+ else say(selected.length?'Формат выбранного файла не распознан. Попробуй выбрать фото ещё раз.':'Файлы не выбраны.');
+ if(skipped&&added)say('Добавлено: '+added+'. Пропущено неподдерживаемых файлов: '+skipped+'.');
+ e.target.value='';
 });
 $('micBtn').onclick=async()=>{
  if(micStream){
