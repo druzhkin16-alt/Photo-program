@@ -354,14 +354,18 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),total=timelineLength(s);
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- let stream=canvas.captureStream(30),audioDestination=null;
+ let stream=canvas.captureStream(30),audioDestination=null,connectedVideoNodes=[];
  const audio=$('music');
  try{
-  if(micStream||musicUrl){
+  const hasVideoAudio=photos.some(p=>p.isVideo);
+  if(micStream||musicUrl||hasVideoAudio){
    const AudioCtx=window.AudioContext||window.webkitAudioContext;
    if(!AudioCtx)throw new Error('audio-unavailable');
-   if(!sharedAudioContext)sharedAudioContext=new AudioCtx({sampleRate:48000});
-   await sharedAudioContext.resume();
+   if(!sharedAudioContext){
+    try{sharedAudioContext=new AudioCtx({sampleRate:48000})}
+    catch(e){sharedAudioContext=new AudioCtx()}
+   }
+   if(sharedAudioContext.state==='suspended')await sharedAudioContext.resume();
    audioDestination=sharedAudioContext.createMediaStreamDestination();
    if(micStream){
     if(micSourceStream!==micStream){
@@ -372,16 +376,19 @@ $('exportBtn').onclick=async()=>{
     micSourceNode.connect(audioDestination);
    }
    if(musicUrl){
-    if(!musicSourceNode){
-     musicSourceNode=sharedAudioContext.createMediaElementSource(audio);
-     musicSourceNode.connect(sharedAudioContext.destination);
-    }
+    if(!musicSourceNode)musicSourceNode=sharedAudioContext.createMediaElementSource(audio);
     musicSourceNode.connect(audioDestination);
    }
+   photos.filter(p=>p.isVideo).forEach(p=>{
+    if(!p.audioNode)p.audioNode=sharedAudioContext.createMediaElementSource(p.video);
+    p.audioNode.connect(audioDestination);
+    connectedVideoNodes.push(p.audioNode);
+   });
    audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+   if(!stream.getAudioTracks().length)throw new Error('no-audio-track');
   }
  }catch(err){
-  $('exportStatus').textContent='Не удалось подключить звук. Проверь микрофон и попробуй снова.';
+  $('exportStatus').textContent='Не удалось подключить звук. Проверь разрешение микрофона или попробуй другой браузер.';
   stream.getTracks().forEach(t=>t.stop());
   if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
@@ -400,7 +407,7 @@ $('exportBtn').onclick=async()=>{
   pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
   $('shareBtn').style.display='block';
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
-  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());drawStill();
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());connectedVideoNodes.forEach(node=>{try{node.disconnect()}catch(e){}});drawStill();
  };
  if(musicUrl){audio.currentTime=0;applyMusicFade(0,total);audio.play().catch(()=>{})}
  recorder.start(250);
