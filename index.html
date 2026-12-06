@@ -15,7 +15,7 @@
 *{box-sizing:border-box} html{min-height:100%;background:var(--bg)} body{min-height:100svh;margin:0;background:radial-gradient(ellipse at 10% 0%,#302044 0,transparent 42%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .app{max-width:760px;margin:auto;padding:18px 16px 34px}.top{display:flex;align-items:center;justify-content:space-between;margin:5px 0 18px}.brand{font-size:23px;font-weight:850;letter-spacing:-.7px}.brand span{background:linear-gradient(90deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}.tag{font-size:11px;color:#d4c8ed;background:#332744;border:1px solid #554268;border-radius:20px;padding:6px 10px}
 h2{font-size:15px;margin:0 0 11px}.sub{color:var(--muted);font-size:12px;margin-top:4px}.panel{background:linear-gradient(145deg,#211b30,#191524);border:1px solid var(--line);border-radius:20px;padding:15px;margin-bottom:14px;box-shadow:0 12px 30px #0002}
-.preview{position:relative;overflow:hidden;border-radius:16px;background:#09070e;aspect-ratio:16/9;display:grid;place-items:center}.preview canvas{width:100%;height:100%;object-fit:contain}.empty{position:absolute;text-align:center;color:#b9afca;padding:20px}.empty b{display:block;color:white;margin-bottom:6px;font-size:15px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.preview{position:relative;overflow:hidden;border-radius:16px;background:#09070e;min-height:180px;display:grid;place-items:center}.preview canvas{display:block;width:100%;height:auto;max-height:70svh;object-fit:contain}.empty{position:absolute;text-align:center;color:#b9afca;padding:20px}.empty b{display:block;color:white;margin-bottom:6px;font-size:15px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 button,.filebtn{border:0;border-radius:13px;padding:12px 14px;background:#342947;color:white;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}.primary{background:linear-gradient(100deg,#ee69a8,#8768ed);color:white;box-shadow:0 6px 18px #a04f9a44}.soft{background:#30273f}.danger{background:#4a263b;color:#ffc4dc}.filebtn input{display:none}.wide{width:100%}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:#c5bbd5;font-size:12px;margin:0 0 6px}.field input[type=text],.field input[type=number],.field select{width:100%;background:#120f1c;color:white;border:1px solid #4a405d;border-radius:11px;padding:11px;font-size:14px;outline:none}.field input[type=range]{width:100%;accent-color:#d77bd2}.field.full{grid-column:1/-1}
 .photos{display:flex;flex-direction:column;gap:8px}.photo{display:flex;align-items:center;gap:10px;background:#15111f;border:1px solid #393149;padding:7px;border-radius:13px}.photo img{width:58px;height:48px;object-fit:cover;border-radius:8px}.photo .name{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.photo .mini{padding:7px 9px;border-radius:9px;font-size:12px}.photo .mini:disabled{opacity:.3}
@@ -79,7 +79,12 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null;
-const W=1280,H=720;
+let W=1280,H=720;
+function adaptCanvasToFirstPhoto(){
+ if(!photos.length||!photos[0].img||!photos[0].img.naturalWidth)return;
+ const iw=photos[0].img.naturalWidth,ih=photos[0].img.naturalHeight,scale=1920/Math.max(iw,ih);
+ W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
+}
 function say(t){$('status').textContent=t}
 function updateList(){
  $('photosList').innerHTML='';
@@ -98,7 +103,8 @@ function updateList(){
 function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];updateList();drawStill()}
 $('photosInput').addEventListener('change',e=>{
  [...e.target.files].forEach(file=>{if(file.type.startsWith('image/'))photos.push({file,url:URL.createObjectURL(file),img:null})});
- photos.forEach(p=>{if(!p.img){p.img=new Image();p.img.src=p.url}});
+ photos.forEach(p=>{if(!p.img){p.img=new Image();p.img.onload=()=>{if(photos[0]===p){adaptCanvasToFirstPhoto();drawStill()}};p.img.src=p.url}});
+ if(photos[0]&&photos[0].img&&photos[0].img.complete)adaptCanvasToFirstPhoto();
  updateList();drawStill();say('Фотографии добавлены. Можно включить просмотр!');
  e.target.value='';
 });
@@ -110,9 +116,9 @@ $('musicInput').addEventListener('change',e=>{
 function settings(){return {duration:+$('duration').value,transition:$('transition').value,effect:$('effect').value,caption:$('caption').value.trim()}}
 function cover(img,scale=1){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
- const base=Math.max(W/iw,H/ih)*scale,sw=W/base,sh=H/base;
- const sx=(iw-sw)/2,sy=(ih-sh)/2;
- ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+ const fit=Math.min(W/iw,H/ih)*scale,dw=iw*fit,dh=ih*fit;
+ ctx.fillStyle='#09070e';ctx.fillRect(0,0,W,H);
+ ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
 }
 function filterFor(effect){
  if(effect==='bw')return 'grayscale(1)';
@@ -134,7 +140,7 @@ function renderFrame(time,forExport=false){
  }
  const p=photos[idx];if(!p.img||!p.img.complete)return;
  ctx.save();ctx.filter=filterFor(s.effect);
- let zoom=s.effect==='zoom'?1+Math.min(1,Math.max(0,local))*0.065:1;
+ let zoom=1;
  cover(p.img,zoom);
  ctx.restore();
  // dissolve at the beginning of each slide
