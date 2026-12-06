@@ -52,6 +52,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     <h2>💖 Настройки видео</h2>
     <div class="grid">
      <div class="field"><label for="duration">Время на фото</label><select id="duration"><option value="2">2 секунды</option><option value="3" selected>3 секунды</option><option value="4">4 секунды</option><option value="5">5 секунд</option><option value="7">7 секунд</option></select></div>
+     <div class="field full"><label for="quality">🎞️ Качество готового видео</label><select id="quality"><option value="720">HD — 720p</option><option value="1080" selected>Full HD — 1080p</option><option value="4k">Ultra HD — 4K</option></select><div class="note">4K доступно, если браузер и устройство поддерживают такую запись. Для 4K лучше использовать мощное устройство и исходные фото высокого качества.</div></div>
      <div class="field"><label for="transition">✨ Новые переходы</label><select id="transition"><option value="fade">Растворение</option><option value="pixel">🟪 Пиксельный распад</option><option value="wipe-left">Смахивание влево</option><option value="wipe-right">Смахивание вправо</option><option value="blinds">Жалюзи</option><option value="zoom">Приближение</option><option value="none">Без перехода</option></select></div>
      <div class="field full"><label for="effect">Эффект фотографий</label><select id="effect"><option value="none">Оригинал</option><option value="zoom">Мягкое приближение</option><option value="bw">Чёрно-белый</option><option value="sepia">Сепия</option><option value="vivid">Яркие цвета</option><option value="dream">Розовая мечта ✨</option></select></div>
      <div class="field full"><label for="caption">Надпись на видео</label><input id="caption" type="text" maxlength="70" placeholder="Например: Лучшие моменты ❤️"></div>
@@ -91,9 +92,9 @@ const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null,micStream=null;
 let W=1280,H=720;
-function adaptCanvasToFirstPhoto(){
+function adaptCanvasToFirstPhoto(maxDimension=1920){
  if(!photos.length)return;const p=photos[0],iw=p.isVideo?(p.video.videoWidth||0):p.img.naturalWidth,ih=p.isVideo?(p.video.videoHeight||0):p.img.naturalHeight;if(!iw||!ih)return;
- const scale=1920/Math.max(iw,ih);W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
+ const scale=maxDimension/Math.max(iw,ih);W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
 }
 function say(t){$('status').textContent=t}
 function updateList(){
@@ -214,7 +215,7 @@ $('playBtn').onclick=()=>{
  raf=requestAnimationFrame(tick);
 };
 $('stopBtn').onclick=()=>{stop();$('bar').style.width='0%';drawStill();say('Просмотр остановлен.')};
-['duration','transition','effect','caption'].forEach(id=>$(id).addEventListener('change',drawStill));
+['duration','transition','effect','caption','quality'].forEach(id=>$(id).addEventListener('change',drawStill));
 function chooseMime(){
  const types=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
  return types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
@@ -243,7 +244,9 @@ $('exportBtn').onclick=async()=>{
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
  try{
   await Promise.all(photos.map(p=>p.isVideo?(p.video.readyState>=2?Promise.resolve():new Promise((resolve,reject)=>{p.video.addEventListener('loadeddata',resolve,{once:true});p.video.addEventListener('error',()=>reject(new Error('video-load')), {once:true});p.video.load()})):(p.img&&p.img.decode?p.img.decode():Promise.resolve())));
-  adaptCanvasToFirstPhoto();
+  const quality=$('quality').value;
+  const maxDimension=quality==='4k'?3840:quality==='720'?1280:1920;
+  adaptCanvasToFirstPhoto(maxDimension);
   drawStill();
  }catch(e){
   $('exportStatus').textContent='Не удалось загрузить одну из фотографий. Попробуй добавить её ещё раз.';
@@ -279,7 +282,8 @@ $('exportBtn').onclick=async()=>{
  }
  const chunks=[];
  let recorder;
- try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000,audioBitsPerSecond:192000})}
+ const videoBitrate=quality==='4k'?35000000:quality==='720'?5000000:12000000;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:videoBitrate,audioBitsPerSecond:192000})}
  catch(e){recorder=new MediaRecorder(stream)}
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  recorder.onerror=()=>{$('exportStatus').textContent='Ошибка записи. Попробуй ещё раз.';btn.disabled=false;btn.textContent='✨ Создать видео';stop()};
