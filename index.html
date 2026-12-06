@@ -110,7 +110,7 @@ function updateList(){
   const del=document.createElement('button');del.className='mini danger';del.textContent='×';del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);updateList();drawStill()};
   row.append(img,name,trans,up,down,del);$('photosList').append(row);
  });
- $('photoCount').textContent=photos.length+' фото';
+ $('photoCount').textContent=photos.length+' элементов';
  $('empty').style.display=photos.length?'none':'block';
 }
 function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];updateList();drawStill()}
@@ -242,7 +242,7 @@ $('exportBtn').onclick=async()=>{
  stop();
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
  try{
-  await Promise.all(photos.map(p=>p.img&&p.img.decode?p.img.decode():Promise.resolve()));
+  await Promise.all(photos.map(p=>p.isVideo?(p.video.readyState>=2?Promise.resolve():new Promise((resolve,reject)=>{p.video.addEventListener('loadeddata',resolve,{once:true});p.video.addEventListener('error',()=>reject(new Error('video-load')), {once:true});p.video.load()})):(p.img&&p.img.decode?p.img.decode():Promise.resolve())));
   adaptCanvasToFirstPhoto();
   drawStill();
  }catch(e){
