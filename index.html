@@ -52,7 +52,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     <h2>💖 Настройки видео</h2>
     <div class="grid">
      <div class="field"><label for="duration">Время на фото</label><select id="duration"><option value="2">2 секунды</option><option value="3" selected>3 секунды</option><option value="4">4 секунды</option><option value="5">5 секунд</option><option value="7">7 секунд</option></select></div>
-     <div class="field"><label for="transition">Переход</label><select id="transition"><option value="fade">Растворение</option><option value="none">Без перехода</option></select></div>
+     <div class="field"><label for="transition">Переход</label><select id="transition"><option value="fade">Растворение</option><option value="pixel">🟪 Пиксельный распад</option><option value="wipe-left">Смахивание влево</option><option value="wipe-right">Смахивание вправо</option><option value="blinds">Жалюзи</option><option value="zoom">Приближение</option><option value="none">Без перехода</option></select></div>
      <div class="field full"><label for="effect">Эффект фотографий</label><select id="effect"><option value="none">Оригинал</option><option value="zoom">Мягкое приближение</option><option value="bw">Чёрно-белый</option><option value="sepia">Сепия</option><option value="vivid">Яркие цвета</option><option value="dream">Розовая мечта ✨</option></select></div>
      <div class="field full"><label for="caption">Надпись на видео</label><input id="caption" type="text" maxlength="70" placeholder="Например: Лучшие моменты ❤️"></div>
     </div>
@@ -150,7 +150,7 @@ function filterFor(effect){
 }
 function renderFrame(time,forExport=false){
  if(!photos.length)return;
- const s=settings(),per=s.duration*1000,fade=s.transition==='fade'?550:0;
+ const s=settings(),per=s.duration*1000,fade=s.transition==='none'?0:550;
  const total=photos.length*per-(photos.length-1)*fade;
  const t=Math.max(0,Math.min(time,total-1));
  let idx=0,local=0,base=0;
@@ -164,10 +164,32 @@ function renderFrame(time,forExport=false){
  let zoom=1;
  cover(p.img,zoom);
  ctx.restore();
- // dissolve at the beginning of each slide
+ // Transition between slides
  if(fade&&idx>0&&local<fade/per){
-  const prev=photos[idx-1];if(prev.img&&prev.img.complete){
-   ctx.save();ctx.globalAlpha=1-Math.max(0,local*per/fade);ctx.filter=filterFor(s.effect);cover(prev.img,1);ctx.restore();
+  const prev=photos[idx-1],progress=Math.max(0,Math.min(1,local*per/fade));
+  if(prev.img&&prev.img.complete){
+   ctx.save();ctx.filter=filterFor(s.effect);cover(prev.img,1);ctx.restore();
+   ctx.save();ctx.filter=filterFor(s.effect);
+   if(s.transition==='fade'){
+    ctx.globalAlpha=progress;cover(p.img,1);
+   }else if(s.transition==='pixel'){
+    const small=document.createElement('canvas'),sw=64,sh=Math.max(1,Math.round(sw*H/W));
+    small.width=sw;small.height=sh;
+    const sc=small.getContext('2d');sc.fillStyle='#09070e';sc.fillRect(0,0,sw,sh);
+    const fit=Math.min(sw/p.img.naturalWidth,sh/p.img.naturalHeight),dw=p.img.naturalWidth*fit,dh=p.img.naturalHeight*fit;
+    sc.drawImage(p.img,(sw-dw)/2,(sh-dh)/2,dw,dh);
+    ctx.imageSmoothingEnabled=false;ctx.globalAlpha=progress;ctx.drawImage(small,0,0,W,H);ctx.imageSmoothingEnabled=true;
+   }else if(s.transition==='wipe-left'||s.transition==='wipe-right'){
+    const reveal=W*progress,x=s.transition==='wipe-left'?W-reveal:0;
+    ctx.beginPath();ctx.rect(x,0,reveal,H);ctx.clip();cover(p.img,1);
+   }else if(s.transition==='blinds'){
+    const bands=12,bandH=H/bands;ctx.beginPath();
+    for(let n=0;n<bands;n++){const width=W*progress;ctx.rect(0,n*bandH,width,bandH*.58)}
+    ctx.clip();cover(p.img,1);
+   }else if(s.transition==='zoom'){
+    const scale=1.35-.35*progress;ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-W/2,-H/2);ctx.globalAlpha=progress;cover(p.img,1);
+   }else{ctx.globalAlpha=progress;cover(p.img,1)}
+   ctx.restore();
   }
  }
  if(s.caption){
@@ -180,7 +202,7 @@ function renderFrame(time,forExport=false){
 }
 function drawStill(){if(photos.length)renderFrame(0);else{ctx.fillStyle='#09070e';ctx.fillRect(0,0,W,H)}}
 function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;$('playBtn').textContent='▶ Просмотр';$('music').pause();$('music').currentTime=0}
-function tick(now){if(!playing)return;const total=photos.length*settings().duration*1000-(photos.length-1)*(settings().transition==='fade'?550:0);let t=now-startedAt;if(t>=total){stop();$('bar').style.width='100%';say('Просмотр завершён ✨');return}renderFrame(t);raf=requestAnimationFrame(tick)}
+function tick(now){if(!playing)return;const total=photos.length*settings().duration*1000-(photos.length-1)*(settings().transition==='none'?0:550);let t=now-startedAt;if(t>=total){stop();$('bar').style.width='100%';say('Просмотр завершён ✨');return}renderFrame(t);raf=requestAnimationFrame(tick)}
 $('playBtn').onclick=()=>{
  if(!photos.length){say('Сначала добавь фотографии.');return}
  stop();playing=true;startedAt=performance.now();$('playBtn').textContent='▶ Идёт просмотр';say('Смотрим твою фотоисторию…');
@@ -224,7 +246,7 @@ $('exportBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
  }
  $('exportStatus').textContent='Подготавливаю ролик. Не закрывай страницу.';
- const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
+ const s=settings(),fade=s.transition==='none'?0:550,total=photos.length*s.duration*1000-(photos.length-1)*fade;
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
  let stream=canvas.captureStream(30),audioContext=null,audioDestination=null;
