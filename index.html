@@ -338,7 +338,7 @@ $('exportBtn').onclick=async()=>{
  const audio=$('music');
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(AudioCtx&&(micStream||musicUrl||photos.some(p=>p.isVideo))){
+  if(AudioCtx&&(musicUrl||photos.some(p=>p.isVideo))){
    if(!sharedAudioContext){
     try{sharedAudioContext=new AudioCtx({sampleRate:48000})}catch(e){sharedAudioContext=new AudioCtx()}
    }
@@ -393,8 +393,13 @@ $('exportBtn').onclick=async()=>{
  let stream=canvas.captureStream(30);
  if(audioDestination){
   audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-  if(!stream.getAudioTracks().length)throw new Error('no-audio-track');
  }
+ // При записи только с микрофона используем исходную дорожку напрямую:
+ // на iOS это надёжнее, чем пропускать единственный источник через Web Audio.
+ if(micStream&&!audioDestination){
+  micStream.getAudioTracks().forEach(track=>stream.addTrack(track));
+ }
+ if((audioDestination||micStream)&&!stream.getAudioTracks().length)throw new Error('no-audio-track');
  const chunks=[];
  let recorder;
  const videoBitrate=quality==='4k'?35000000:quality==='720'?5000000:12000000;
