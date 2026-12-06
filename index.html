@@ -97,6 +97,57 @@ const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null,micStream=null;
 let W=1280,H=720;
+let projectDBPromise=null,saveQueue=Promise.resolve(),restoringProject=false;
+function openProjectDB(){
+ if(!('indexedDB' in window))return Promise.reject(new Error('Хранилище недоступно'));
+ if(!projectDBPromise)projectDBPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('maks-promt-project',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('projects'))req.result.createObjectStore('projects')};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return projectDBPromise;
+}
+function saveProject(){
+ if(restoringProject)return;
+ const snapshot=photos.map(p=>({blob:p.file,name:p.file.name||'photo',type:p.file.type||'',isVideo:p.isVideo,transition:p.transition,thumb:p.thumb||''}));
+ saveQueue=saveQueue.then(async()=>{
+  const db=await openProjectDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(snapshot,'current');
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+ }).catch(()=>say('Не удалось сохранить проект. Возможно, не хватает места на устройстве.'));
+}
+function makePhotoItem(file,transition=null,thumb=''){
+ const url=URL.createObjectURL(file);
+ if(file.type.startsWith('video/')){
+  const video=document.createElement('video');video.src=url;video.preload='auto';video.playsInline=true;
+  const item={file,url,video,isVideo:true,thumb,transition};
+  video.addEventListener('loadedmetadata',()=>{
+   if(!item.thumb&&video.videoWidth&&video.videoHeight){const cv=document.createElement('canvas');cv.width=160;cv.height=Math.round(160*video.videoHeight/video.videoWidth);cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);item.thumb=cv.toDataURL('image/jpeg',.7)}
+   if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}updateList();
+  },{once:true});
+  video.addEventListener('loadeddata',()=>{if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}},{once:true});
+  return item;
+ }
+ const img=new Image(),item={file,url,img,isVideo:false,transition};
+ img.onload=()=>{if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}};
+ img.src=url;return item;
+}
+async function restoreProject(){
+ try{
+  const db=await openProjectDB();
+  const records=await new Promise((resolve,reject)=>{const tx=db.transaction('projects','readonly'),req=tx.objectStore('projects').get('current');req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
+  if(!records.length)return;
+  restoringProject=true;
+  records.forEach(rec=>{const file=new File([rec.blob],rec.name||'photo',{type:rec.type||rec.blob.type||'application/octet-stream'});photos.push(makePhotoItem(file,rec.transition,rec.thumb))});
+  restoringProject=false;updateList();
+  const first=photos[0];
+  if(first&&!first.isVideo&&first.img.complete){adaptCanvasToFirstPhoto();drawStill()}
+  else if(first&&first.isVideo&&first.video.readyState>=1){adaptCanvasToFirstPhoto();drawStill()}
+  say('Проект восстановлен! Фото сохранены на этом устройстве.');
+ }catch(e){restoringProject=false;say('Не удалось восстановить сохранённые фото.');}
+}
 function adaptCanvasToFirstPhoto(maxDimension=1920){
  if(!photos.length)return;const p=photos[0],iw=p.isVideo?(p.video.videoWidth||0):p.img.naturalWidth,ih=p.isVideo?(p.video.videoHeight||0):p.img.naturalHeight;if(!iw||!ih)return;
  const scale=maxDimension/Math.max(iw,ih);W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
@@ -110,20 +161,20 @@ function updateList(){
   const name=document.createElement('div');name.className='name';name.textContent=(p.isVideo?'🎬 ':'🖼️ ')+p.file.name;
   const trans=document.createElement('select');
   [['','По умолчанию'],['fade','Растворение'],['pixel','Пиксели'],['wipe-left','Влево'],['wipe-right','Вправо'],['blinds','Жалюзи'],['zoom','Приближение'],['none','Без перехода']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;trans.append(o)});
-  trans.value=p.transition||'';trans.title='Переход к этой фотографии';trans.onchange=()=>{p.transition=trans.value||null;drawStill()};
+  trans.value=p.transition||'';trans.title='Переход к этой фотографии';trans.onchange=()=>{p.transition=trans.value||null;saveProject();drawStill()};
   const up=document.createElement('button');up.className='mini';up.textContent='↑';up.disabled=i===0;up.onclick=()=>move(i,-1);
   const down=document.createElement('button');down.className='mini';down.textContent='↓';down.disabled=i===photos.length-1;down.onclick=()=>move(i,1);
-  const del=document.createElement('button');del.className='mini danger';del.textContent='×';del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);updateList();drawStill()};
+  const del=document.createElement('button');del.className='mini danger';del.textContent='×';del.onclick=()=>{URL.revokeObjectURL(p.url);photos.splice(i,1);saveProject();updateList();drawStill()};
   row.append(img,name,trans,up,down,del);$('photosList').append(row);
  });
  $('photoCount').textContent=photos.length+' элементов';
  $('empty').style.display=photos.length?'none':'block';
 }
-function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];updateList();drawStill()}
+function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];saveProject();updateList();drawStill()}
 $('photosInput').addEventListener('change',e=>{
- [...e.target.files].forEach(file=>{if(file.type.startsWith('image/'))photos.push({file,url:URL.createObjectURL(file),img:null,isVideo:false,transition:null});else if(file.type.startsWith('video/')){const url=URL.createObjectURL(file),video=document.createElement('video');video.src=url;video.preload='auto';video.playsInline=true;const item={file,url,video,isVideo:true,thumb:'',transition:null};video.addEventListener('loadedmetadata',()=>{if(video.videoWidth&&video.videoHeight){const cv=document.createElement('canvas');cv.width=160;cv.height=Math.round(160*video.videoHeight/video.videoWidth);cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);item.thumb=cv.toDataURL('image/jpeg',.7)}if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}updateList()},{once:true});video.addEventListener('loadeddata',()=>{if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}},{once:true});photos.push(item)}});
- photos.forEach(p=>{if(!p.isVideo&&!p.img){p.img=new Image();p.img.onload=()=>{if(photos[0]===p){adaptCanvasToFirstPhoto();drawStill()}};p.img.src=p.url}});
- if(photos[0]&&((photos[0].img&&photos[0].img.complete)||(photos[0].isVideo&&photos[0].video.readyState>=1)))adaptCanvasToFirstPhoto();updateList();drawStill();say('Фото и видео добавлены в историю!');e.target.value='';
+ [...e.target.files].forEach(file=>{if(file.type.startsWith('image/')||file.type.startsWith('video/'))photos.push(makePhotoItem(file))});
+ if(photos[0]&&((photos[0].img&&photos[0].img.complete)||(photos[0].isVideo&&photos[0].video.readyState>=1)))adaptCanvasToFirstPhoto();
+ updateList();drawStill();saveProject();say('Фото добавлены и сохраняются на этом устройстве!');e.target.value='';
 });
 $('micBtn').onclick=async()=>{
  if(micStream){
@@ -329,6 +380,7 @@ if('serviceWorker' in navigator){
   }catch(e){}
  });
 }
+restoreProject();
 drawStill();
 </script>
 </body></html>
