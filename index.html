@@ -122,7 +122,7 @@ $('micBtn').onclick=async()=>{
  }
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');
-  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:{ideal:48000},channelCount:{ideal:1},echoCancellation:true,noiseSuppression:true,autoGainControl:false},video:false});
   $('micBtn').textContent='🔇 Выключить микрофон';
   $('micStatus').textContent='Микрофон включён. Голос будет записан при создании видео.';
  }catch(err){
@@ -255,7 +255,7 @@ $('exportBtn').onclick=async()=>{
   if(micStream||musicUrl){
    const AudioCtx=window.AudioContext||window.webkitAudioContext;
    if(!AudioCtx)throw new Error('audio-unavailable');
-   audioContext=new AudioCtx();await audioContext.resume();
+   audioContext=new AudioCtx({sampleRate:48000});await audioContext.resume();
    audioDestination=audioContext.createMediaStreamDestination();
    if(micStream){
     const micSource=audioContext.createMediaStreamSource(micStream);
@@ -275,7 +275,7 @@ $('exportBtn').onclick=async()=>{
  }
  const chunks=[];
  let recorder;
- try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000})}
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6500000,audioBitsPerSecond:192000})}
  catch(e){recorder=new MediaRecorder(stream)}
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  recorder.onerror=()=>{$('exportStatus').textContent='Ошибка записи. Попробуй ещё раз.';btn.disabled=false;btn.textContent='✨ Создать видео';stop()};
