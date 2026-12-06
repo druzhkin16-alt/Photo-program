@@ -58,6 +58,11 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     </div>
    </div>
    <div class="panel">
+    <h2>🎙️ Запись с микрофона</h2>
+    <button class="soft wide" id="micBtn">🎙 Включить микрофон</button>
+    <div class="status" id="micStatus">Микрофон выключен. Включи его кнопкой, если хочешь записать голос.</div>
+   </div>
+   <div class="panel">
     <h2>🎵 Музыка</h2>
     <label class="filebtn soft">＋ Выбрать аудиофайл<input id="musicInput" type="file" accept="audio/*"></label>
     <div class="sub" id="musicName" style="margin-top:9px">Музыка не выбрана</div>
@@ -78,7 +83,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 <script>
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'),ctx=canvas.getContext('2d');
-let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null;
+let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null,micStream=null;
 let W=1280,H=720;
 function adaptCanvasToFirstPhoto(){
  if(!photos.length||!photos[0].img||!photos[0].img.naturalWidth)return;
@@ -108,6 +113,22 @@ $('photosInput').addEventListener('change',e=>{
  updateList();drawStill();say('Фотографии добавлены. Можно включить просмотр!');
  e.target.value='';
 });
+$('micBtn').onclick=async()=>{
+ if(micStream){
+  micStream.getTracks().forEach(t=>t.stop());micStream=null;
+  $('micBtn').textContent='🎙 Включить микрофон';
+  $('micStatus').textContent='Микрофон выключен.';
+  return;
+ }
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  $('micBtn').textContent='🔇 Выключить микрофон';
+  $('micStatus').textContent='Микрофон включён. Голос будет записан при создании видео.';
+ }catch(err){
+  $('micStatus').textContent=err.name==='NotAllowedError'?'Нет доступа к микрофону. Разреши его для сайта в настройках Safari.':'Не удалось включить микрофон в этом браузере.';
+ }
+};
 $('musicInput').addEventListener('change',e=>{
  const f=e.target.files[0];if(!f)return;
  if(musicUrl)URL.revokeObjectURL(musicUrl);
@@ -206,26 +227,26 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),fade=s.transition==='fade'?550:0,total=photos.length*s.duration*1000-(photos.length-1)*fade;
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- let stream=canvas.captureStream(30),audioContext=null,audioDestination=null,micStream=null;
+ let stream=canvas.captureStream(30),audioContext=null,audioDestination=null;
  const audio=$('music');
  try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AudioCtx)throw new Error('audio-unavailable');
-  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  audioContext=new AudioCtx();
-  await audioContext.resume();
-  audioDestination=audioContext.createMediaStreamDestination();
-  const micSource=audioContext.createMediaStreamSource(micStream);
-  micSource.connect(audioDestination);
-  if(musicUrl){
-   const musicSource=audioContext.createMediaElementSource(audio);
-   musicSource.connect(audioDestination);
-   musicSource.connect(audioContext.destination);
+  if(micStream||musicUrl){
+   const AudioCtx=window.AudioContext||window.webkitAudioContext;
+   if(!AudioCtx)throw new Error('audio-unavailable');
+   audioContext=new AudioCtx();await audioContext.resume();
+   audioDestination=audioContext.createMediaStreamDestination();
+   if(micStream){
+    const micSource=audioContext.createMediaStreamSource(micStream);
+    micSource.connect(audioDestination);
+   }
+   if(musicUrl){
+    const musicSource=audioContext.createMediaElementSource(audio);
+    musicSource.connect(audioDestination);musicSource.connect(audioContext.destination);
+   }
+   audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
   }
-  audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }catch(err){
-  $('exportStatus').textContent=err.name==='NotAllowedError'?'Разреши сайту доступ к микрофону в настройках Safari и попробуй снова.':'Не удалось включить микрофон. Проверь поддержку микрофона и попробуй ещё раз.';
-  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  $('exportStatus').textContent='Не удалось подключить звук. Проверь микрофон и попробуй снова.';
   stream.getTracks().forEach(t=>t.stop());
   if(audioContext)audioContext.close().catch(()=>{});
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
@@ -243,7 +264,7 @@ $('exportBtn').onclick=async()=>{
   pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
   $('shareBtn').style.display='block';
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
-  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(micStream)micStream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
  };
  if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
  recorder.start(250);
