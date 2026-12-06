@@ -121,7 +121,7 @@ function saveProject(){
 function makePhotoItem(file,transition=null,thumb=''){
  const url=URL.createObjectURL(file);
  if(file.type.startsWith('video/')){
-  const video=document.createElement('video');video.src=url;video.preload='auto';video.playsInline=true;
+  const video=document.createElement('video');video.src=url;video.preload='metadata';video.playsInline=true;
   const item={file,url,video,isVideo:true,thumb,transition};
   video.addEventListener('loadedmetadata',()=>{
    if(!item.thumb&&video.videoWidth&&video.videoHeight){const cv=document.createElement('canvas');cv.width=160;cv.height=Math.round(160*video.videoHeight/video.videoWidth);cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);item.thumb=cv.toDataURL('image/jpeg',.7)}
@@ -130,9 +130,20 @@ function makePhotoItem(file,transition=null,thumb=''){
   video.addEventListener('loadeddata',()=>{if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}},{once:true});
   return item;
  }
- const img=new Image(),item={file,url,img,isVideo:false,transition};
+ const item={file,url,img:null,isVideo:false,transition};return item;
+}
+function ensureImage(item){
+ if(item.isVideo||item.img)return item.img;
+ const img=new Image();item.img=img;
  img.onload=()=>{if(photos[0]===item){adaptCanvasToFirstPhoto();drawStill()}};
- img.src=url;return item;
+ img.onerror=()=>{item.img=null;say('Не удалось открыть фото: '+item.file.name)};
+ img.src=item.url;return img;
+}
+function releaseFarImages(index){
+ for(let i=0;i<photos.length;i++){
+  const p=photos[i];
+  if(!p.isVideo&&p.img&&(i<index-1||i>index+1)){p.img.onload=null;p.img.onerror=null;p.img.src='';p.img=null}
+ }
 }
 async function restoreProject(){
  try{
@@ -143,13 +154,13 @@ async function restoreProject(){
   records.forEach(rec=>{const file=new File([rec.blob],rec.name||'photo',{type:rec.type||rec.blob.type||'application/octet-stream'});photos.push(makePhotoItem(file,rec.transition,rec.thumb))});
   restoringProject=false;updateList();
   const first=photos[0];
-  if(first&&!first.isVideo&&first.img.complete){adaptCanvasToFirstPhoto();drawStill()}
+  if(first&&!first.isVideo){ensureImage(first)}
   else if(first&&first.isVideo&&first.video.readyState>=1){adaptCanvasToFirstPhoto();drawStill()}
   say('Проект восстановлен! Фото сохранены на этом устройстве.');
  }catch(e){restoringProject=false;say('Не удалось восстановить сохранённые фото.');}
 }
 function adaptCanvasToFirstPhoto(maxDimension=1920){
- if(!photos.length)return;const p=photos[0],iw=p.isVideo?(p.video.videoWidth||0):p.img.naturalWidth,ih=p.isVideo?(p.video.videoHeight||0):p.img.naturalHeight;if(!iw||!ih)return;
+ if(!photos.length)return;const p=photos[0];if(!p.isVideo)ensureImage(p);const iw=p.isVideo?(p.video.videoWidth||0):(p.img?.naturalWidth||0),ih=p.isVideo?(p.video.videoHeight||0):(p.img?.naturalHeight||0);if(!iw||!ih)return;
  const scale=maxDimension/Math.max(iw,ih);W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
 }
 function say(t){$('status').textContent=t}
@@ -173,8 +184,8 @@ function updateList(){
 function move(i,d){[photos[i],photos[i+d]]=[photos[i+d],photos[i]];saveProject();updateList();drawStill()}
 $('photosInput').addEventListener('change',e=>{
  [...e.target.files].forEach(file=>{if(file.type.startsWith('image/')||file.type.startsWith('video/'))photos.push(makePhotoItem(file))});
- if(photos[0]&&((photos[0].img&&photos[0].img.complete)||(photos[0].isVideo&&photos[0].video.readyState>=1)))adaptCanvasToFirstPhoto();
- updateList();drawStill();saveProject();say('Фото добавлены и сохраняются на этом устройстве!');e.target.value='';
+ if(photos[0]&&!photos[0].isVideo)ensureImage(photos[0]);else if(photos[0]?.isVideo&&photos[0].video.readyState>=1)adaptCanvasToFirstPhoto();
+ updateList();drawStill();saveProject();say(photos.length+' элементов. Для стабильной работы большие фото загружаются по очереди.');e.target.value='';
 });
 $('micBtn').onclick=async()=>{
  if(micStream){
@@ -238,7 +249,7 @@ function renderFrame(time,forExport=false){
  const currentTransition=boundaryTransition(idx,s),currentFade=transitionDuration(idx,s);
  if(currentFade&&idx>0&&elapsed<currentFade){
   const prev=photos[idx-1],progress=Math.max(0,Math.min(1,elapsed/currentFade));
-  if(prev.isVideo?prev.video.readyState>=2:(prev.img&&prev.img.complete)){
+  if(prev.isVideo?prev.video.readyState>=2:(ensureImage(prev).complete&&prev.img.naturalWidth>0)){
    ctx.save();ctx.filter=filterFor(s.effect);drawMedia(prev);ctx.restore();
    ctx.save();ctx.filter=filterFor(s.effect);
    if(currentTransition==='fade'){ctx.globalAlpha=progress;drawMedia(p)}
