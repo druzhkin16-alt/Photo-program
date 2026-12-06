@@ -1,5 +1,6 @@
 name: Deploy site to GitHub Pages
 
+# A fresh push creates a clean Pages artifact after the previous run's duplicate artifact.
 on:
   push:
     branches: [main]
