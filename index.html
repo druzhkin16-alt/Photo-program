@@ -56,6 +56,9 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
      <div class="field"><label for="transition">✨ Новые переходы</label><select id="transition"><option value="fade">Растворение</option><option value="pixel">🟪 Пиксельный распад</option><option value="wipe-left">Смахивание влево</option><option value="wipe-right">Смахивание вправо</option><option value="blinds">Жалюзи</option><option value="zoom">Приближение</option><option value="none">Без перехода</option></select></div>
      <div class="field full"><label for="effect">Эффект фотографий</label><select id="effect"><option value="none">Оригинал</option><option value="zoom">Мягкое приближение</option><option value="bw">Чёрно-белый</option><option value="sepia">Сепия</option><option value="vivid">Яркие цвета</option><option value="dream">Розовая мечта ✨</option></select></div>
      <div class="field full"><label for="caption">Надпись на видео</label><input id="caption" type="text" maxlength="70" placeholder="Например: Лучшие моменты ❤️"></div>
+     <div class="field"><label for="captionColor">Цвет надписи</label><input id="captionColor" type="color" value="#ffffff" style="width:100%;height:42px;background:#120f1c;border:1px solid #4a405d;border-radius:11px;padding:4px"></div>
+     <div class="field"><label for="captionSize">Размер надписи</label><select id="captionSize"><option value="32">Маленький</option><option value="46" selected>Средний</option><option value="64">Большой</option></select></div>
+     <div class="field full"><label for="captionPosition">Положение надписи</label><select id="captionPosition"><option value="bottom">Снизу</option><option value="center">По центру</option><option value="top">Сверху</option></select></div>
     </div>
    </div>
    <div class="panel">
@@ -67,6 +70,8 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     <h2>🎵 Музыка</h2>
     <label class="filebtn soft">＋ Выбрать аудиофайл<input id="musicInput" type="file" accept="audio/*"></label>
     <div class="sub" id="musicName" style="margin-top:9px">Музыка не выбрана</div>
+    <div class="field" style="margin-top:12px"><label for="musicVolume">Громкость музыки</label><input id="musicVolume" type="range" min="0" max="100" value="70"><div class="sub" id="musicVolumeLabel">70%</div></div>
+    <div class="field" style="margin-top:10px"><label for="musicFade">Плавное начало и окончание</label><select id="musicFade"><option value="0">Без затухания</option><option value="2" selected>2 секунды</option><option value="5">5 секунд</option></select></div>
     <div class="note">Выбери аудиофайл из приложения «Файлы». Видеозапись со звуком зависит от поддержки браузером iPhone.</div>
    </div>
    <div class="panel">
@@ -147,7 +152,7 @@ $('musicInput').addEventListener('change',e=>{
  if(musicUrl)URL.revokeObjectURL(musicUrl);
  musicUrl=URL.createObjectURL(f);$('music').src=musicUrl;$('musicName').textContent=f.name;
 });
-function settings(){return {duration:+$('duration').value,transition:$('transition').value,effect:$('effect').value,caption:$('caption').value.trim()}}
+function settings(){return {duration:+$('duration').value,transition:$('transition').value,effect:$('effect').value,caption:$('caption').value.trim(),captionColor:$('captionColor').value,captionSize:+$('captionSize').value,captionPosition:$('captionPosition').value}}
 function cover(img,scale=1){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
  const fit=Math.min(W/iw,H/ih)*scale,dw=iw*fit,dh=ih*fit;
@@ -198,24 +203,27 @@ function renderFrame(time,forExport=false){
   }
  }
  if(s.caption){
-  ctx.save();ctx.font='bold 46px -apple-system, Arial';ctx.textAlign='center';ctx.textBaseline='bottom';
-  ctx.lineWidth=7;ctx.strokeStyle='rgba(20,10,30,.7)';ctx.fillStyle='white';
+  ctx.save();ctx.font='bold '+s.captionSize+'px -apple-system, Arial';ctx.textAlign='center';ctx.textBaseline=s.captionPosition==='top'?'top':(s.captionPosition==='center'?'middle':'bottom');
+  ctx.lineWidth=7;ctx.strokeStyle='rgba(20,10,30,.7)';ctx.fillStyle=s.captionColor;
   const txt=s.caption.length>45?s.caption.slice(0,45)+'…':s.caption;
-  ctx.strokeText(txt,W/2,H-55, W-100);ctx.fillText(txt,W/2,H-55,W-100);ctx.restore();
+  const captionY=s.captionPosition==='top'?55:(s.captionPosition==='center'?H/2:H-55);
+  ctx.strokeText(txt,W/2,captionY,W-100);ctx.fillText(txt,W/2,captionY,W-100);ctx.restore();
  }
  if(!forExport)$('bar').style.width=(t/total*100)+'%';
 }
 function drawStill(){if(photos.length)renderFrame(0);else{ctx.fillStyle='#09070e';ctx.fillRect(0,0,W,H)}}
-function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;photos.forEach(p=>{if(p.isVideo){p.video.pause();try{p.video.currentTime=0}catch(e){}}});$('playBtn').textContent='▶ Просмотр';$('music').pause();$('music').currentTime=0}
-function tick(now){if(!playing)return;const total=timelineLength();let t=now-startedAt;if(t>=total){stop();$('bar').style.width='100%';say('Просмотр завершён ✨');return}renderFrame(t);raf=requestAnimationFrame(tick)}
+function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;photos.forEach(p=>{if(p.isVideo){p.video.pause();try{p.video.currentTime=0}catch(e){}}});$('playBtn').textContent='▶ Просмотр';$('music').pause();$('music').currentTime=0;$('music').volume=(+$('musicVolume').value||0)/100}
+function applyMusicFade(t,total){const base=(+$('musicVolume').value||0)/100,fade=+$('musicFade').value||0;let level=base;if(fade>0)level*=Math.min(1,t/1000/fade,Math.max(0,(total-t)/1000/fade));$('music').volume=Math.max(0,Math.min(1,level))}
+function tick(now){if(!playing)return;const total=timelineLength();let t=now-startedAt;if(t>=total){stop();$('bar').style.width='100%';say('Просмотр завершён ✨');return}applyMusicFade(t,total);renderFrame(t);raf=requestAnimationFrame(tick)}
 $('playBtn').onclick=()=>{
  if(!photos.length){say('Сначала добавь фотографии.');return}
  stop();playing=true;startedAt=performance.now();$('playBtn').textContent='▶ Идёт просмотр';say('Смотрим твою фотоисторию…');
- if(musicUrl){$('music').currentTime=0;$('music').play().catch(()=>{})}
+ if(musicUrl){$('music').currentTime=0;applyMusicFade(0,timelineLength());$('music').play().catch(()=>{})}
  raf=requestAnimationFrame(tick);
 };
 $('stopBtn').onclick=()=>{stop();$('bar').style.width='0%';drawStill();say('Просмотр остановлен.')};
-['duration','transition','effect','caption','quality'].forEach(id=>$(id).addEventListener('change',drawStill));
+['duration','transition','effect','caption','captionColor','captionSize','captionPosition','quality'].forEach(id=>$(id).addEventListener('change',drawStill));
+$('musicVolume').addEventListener('input',()=>{$('musicVolumeLabel').textContent=$('musicVolume').value+'%';$('music').volume=(+$('musicVolume').value||0)/100});
 function chooseMime(){
  const types=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
  return types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
@@ -296,12 +304,12 @@ $('exportBtn').onclick=async()=>{
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
   btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
  };
- if(musicUrl){audio.currentTime=0;audio.play().catch(()=>{})}
+ if(musicUrl){audio.currentTime=0;applyMusicFade(0,total);audio.play().catch(()=>{})}
  recorder.start(250);
  const start=performance.now();
  const exportTick=now=>{
   const elapsed=now-start;
-  renderFrame(Math.min(elapsed,total-1),true);
+  applyMusicFade(elapsed,total);renderFrame(Math.min(elapsed,total-1),true);
   $('bar').style.width=Math.min(100,elapsed/total*100)+'%';
   $('exportStatus').textContent='Создаю видео… '+Math.min(100,Math.round(elapsed/total*100))+'%';
   if(elapsed<total){raf=requestAnimationFrame(exportTick)}else{recorder.stop()}
