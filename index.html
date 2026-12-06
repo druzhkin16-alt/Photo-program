@@ -334,7 +334,7 @@ $('exportBtn').onclick=async()=>{
  if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Этот браузер не поддерживает запись видео. Попробуй обновить iOS и Safari.';return}
  stop();
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
- let stream=null,audioDestination=null,connectedVideoNodes=[],audioResumePromise=Promise.resolve();
+ let stream=null,audioDestination=null,connectedVideoNodes=[],audioResumePromise=Promise.resolve(),quality='1080';
  const audio=$('music');
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -370,7 +370,7 @@ $('exportBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
  }
  try{
-  const quality=$('quality').value;
+  quality=$('quality').value;
   const pixelBudget=quality==='4k'?8294400:quality==='720'?921600:2073600;
   if(photos[0].isVideo){
    const v=photos[0].video;
