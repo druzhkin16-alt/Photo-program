@@ -98,6 +98,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let photos=[],musicUrl=null,raf=null,playing=false,startedAt=0,recording=false,pendingVideoFile=null,micStream=null;
 let W=1280,H=720;
 let projectDBPromise=null,saveQueue=Promise.resolve(),restoringProject=false;
+let sharedAudioContext=null,musicSourceNode=null,micSourceNode=null,micSourceStream=null;
 function openProjectDB(){
  if(!('indexedDB' in window))return Promise.reject(new Error('Хранилище недоступно'));
  if(!projectDBPromise)projectDBPromise=new Promise((resolve,reject)=>{
@@ -159,9 +160,9 @@ async function restoreProject(){
   say('Проект восстановлен! Фото сохранены на этом устройстве.');
  }catch(e){restoringProject=false;say('Не удалось восстановить сохранённые фото.');}
 }
-function adaptCanvasToFirstPhoto(maxDimension=1920){
+function adaptCanvasToFirstPhoto(pixelBudget=2073600){
  if(!photos.length)return;const p=photos[0];if(!p.isVideo)ensureImage(p);const iw=p.isVideo?(p.video.videoWidth||0):(p.img?.naturalWidth||0),ih=p.isVideo?(p.video.videoHeight||0):(p.img?.naturalHeight||0);if(!iw||!ih)return;
- const scale=maxDimension/Math.max(iw,ih);W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
+ const scale=Math.min(1,Math.sqrt(pixelBudget/(iw*ih)));W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
 }
 function say(t){$('status').textContent=t}
 function updateList(){
@@ -335,7 +336,7 @@ $('exportBtn').onclick=async()=>{
  const btn=$('exportBtn');btn.disabled=true;btn.textContent='Создаю видео…';
  try{
   const quality=$('quality').value;
-  const maxDimension=quality==='4k'?3840:quality==='720'?1280:1920;
+  const pixelBudget=quality==='4k'?8294400:quality==='720'?921600:2073600;
   if(photos[0].isVideo){
    const v=photos[0].video;
    if(v.readyState<1)await new Promise((resolve,reject)=>{v.addEventListener('loadedmetadata',resolve,{once:true});v.addEventListener('error',reject,{once:true});v.load()});
@@ -343,7 +344,7 @@ $('exportBtn').onclick=async()=>{
    const first=ensureImage(photos[0]);
    if(!first.complete)await new Promise((resolve,reject)=>{first.addEventListener('load',resolve,{once:true});first.addEventListener('error',reject,{once:true})});
   }
-  adaptCanvasToFirstPhoto(maxDimension);
+  adaptCanvasToFirstPhoto(pixelBudget);
   drawStill();
  }catch(e){
   $('exportStatus').textContent='Не удалось загрузить первую фотографию. Попробуй добавить её ещё раз.';
@@ -353,28 +354,36 @@ $('exportBtn').onclick=async()=>{
  const s=settings(),total=timelineLength(s);
  const mime=chooseMime();
  if(!mime){$('exportStatus').textContent='Не удалось подобрать поддерживаемый видеоформат в этом браузере.';btn.disabled=false;btn.textContent='✨ Создать видео';return}
- let stream=canvas.captureStream(30),audioContext=null,audioDestination=null;
+ let stream=canvas.captureStream(30),audioDestination=null;
  const audio=$('music');
  try{
   if(micStream||musicUrl){
    const AudioCtx=window.AudioContext||window.webkitAudioContext;
    if(!AudioCtx)throw new Error('audio-unavailable');
-   audioContext=new AudioCtx({sampleRate:48000});await audioContext.resume();
-   audioDestination=audioContext.createMediaStreamDestination();
+   if(!sharedAudioContext)sharedAudioContext=new AudioCtx({sampleRate:48000});
+   await sharedAudioContext.resume();
+   audioDestination=sharedAudioContext.createMediaStreamDestination();
    if(micStream){
-    const micSource=audioContext.createMediaStreamSource(micStream);
-    micSource.connect(audioDestination);
+    if(micSourceStream!==micStream){
+     if(micSourceNode)try{micSourceNode.disconnect()}catch(e){}
+     micSourceNode=sharedAudioContext.createMediaStreamSource(micStream);
+     micSourceStream=micStream;
+    }
+    micSourceNode.connect(audioDestination);
    }
    if(musicUrl){
-    const musicSource=audioContext.createMediaElementSource(audio);
-    musicSource.connect(audioDestination);musicSource.connect(audioContext.destination);
+    if(!musicSourceNode){
+     musicSourceNode=sharedAudioContext.createMediaElementSource(audio);
+     musicSourceNode.connect(sharedAudioContext.destination);
+    }
+    musicSourceNode.connect(audioDestination);
    }
    audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
   }
  }catch(err){
   $('exportStatus').textContent='Не удалось подключить звук. Проверь микрофон и попробуй снова.';
   stream.getTracks().forEach(t=>t.stop());
-  if(audioContext)audioContext.close().catch(()=>{});
+  if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());
   btn.disabled=false;btn.textContent='✨ Создать видео';return;
  }
  const chunks=[];
@@ -391,7 +400,7 @@ $('exportBtn').onclick=async()=>{
   pendingVideoFile=new File([blob],'foto-video.'+ext,{type:blob.type});
   $('shareBtn').style.display='block';
   $('exportStatus').textContent='Видео готово! Теперь нажми «Поделиться / сохранить видео».';
-  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close().catch(()=>{});drawStill();
+  btn.disabled=false;btn.textContent='✨ Создать видео';$('bar').style.width='100%';stream.getTracks().forEach(t=>t.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());drawStill();
  };
  if(musicUrl){audio.currentTime=0;applyMusicFade(0,total);audio.play().catch(()=>{})}
  recorder.start(250);
