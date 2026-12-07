@@ -108,16 +108,46 @@ function openProjectDB(){
  });
  return projectDBPromise;
 }
+async function prepareStoredMedia(item){
+ const file=item.file;
+ if(item.isVideo||/\.gif$/i.test(file.name||''))return file;
+ try{
+  let bitmap;
+  if('createImageBitmap' in window)bitmap=await createImageBitmap(file);
+  else return file;
+  const maxSide=2560,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  if(scale===1){bitmap.close?.();return file}
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const cx=canvas.getContext('2d');
+  const keepPng=(file.type||'').toLowerCase()==='image/png';
+  if(!keepPng){cx.fillStyle='#fff';cx.fillRect(0,0,canvas.width,canvas.height)}
+  cx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,keepPng?'image/png':'image/jpeg',.86));
+  return blob&&blob.size<file.size?blob:file;
+ }catch(e){return file}
+}
 function saveProject(){
  if(restoringProject)return;
- const snapshot=photos.map(p=>({blob:p.file,name:p.file.name||'photo',type:p.file.type||'',isVideo:p.isVideo,transition:p.transition,thumb:p.thumb||''}));
- saveQueue=saveQueue.then(async()=>{
+ const items=photos.slice();
+ saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+  const snapshot=[];
+  for(const item of items){
+   const blob=await prepareStoredMedia(item);
+   snapshot.push({blob,name:item.file.name||'photo',type:blob.type||item.file.type||'',isVideo:item.isVideo,transition:item.transition,thumb:item.thumb||''});
+  }
   const db=await openProjectDB();
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(snapshot,'current');
-   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Ошибка записи'));tx.onabort=()=>reject(tx.error||new Error('Запись прервана'));
   });
- }).catch(()=>say('Не удалось сохранить проект. Возможно, не хватает места на устройстве.'));
+ }).catch(async err=>{
+  let extra='';
+  try{if(navigator.storage?.estimate){const q=await navigator.storage.estimate();if(q.quota)extra=' Занято '+Math.round((q.usage||0)/1048576)+' МБ из '+Math.round(q.quota/1048576)+' МБ.'}}catch(e){}
+  const quota=err?.name==='QuotaExceededError'||/quota|space|disk/i.test(err?.message||'');
+  say((quota?'Не хватило места для сохранения проекта. Удали часть больших видео или освободи память устройства.':'Ошибка сохранения: '+(err?.message||'неизвестная ошибка')+'.')+extra+' Добавленные файлы пока остаются открытыми в этой вкладке.');
+ });
 }
 function makePhotoItem(file,transition=null,thumb='',kind=null){
  const url=URL.createObjectURL(file);
