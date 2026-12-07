@@ -1,4 +1,4 @@
-const CACHE='fotovideo-v31';
+const CACHE='fotovideo-v32';
 
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'])).then(()=>self.skipWaiting()));
