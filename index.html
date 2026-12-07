@@ -295,20 +295,36 @@ function renderFrame(time,forExport=false){
  const currentTransition=boundaryTransition(idx,s),currentFade=transitionDuration(idx,s);
  if(currentFade&&idx>0&&elapsed<currentFade){
   const prev=photos[idx-1],progress=Math.max(0,Math.min(1,elapsed/currentFade));
+  // Сначала рисуем предыдущий кадр как фон, затем открываем поверх него новый.
   if(prev.isVideo?prev.video.readyState>=2:(ensureImage(prev).complete&&prev.img.naturalWidth>0)){
    ctx.save();ctx.filter=filterFor(s.effect);drawMedia(prev);ctx.restore();
    ctx.save();ctx.filter=filterFor(s.effect);
-   if(currentTransition==='fade'){ctx.globalAlpha=progress;drawMedia(p)}
-   else if(currentTransition==='pixel'){
+   if(currentTransition==='fade'){
+    ctx.globalAlpha=progress;drawMedia(p);
+   }else if(currentTransition==='pixel'){
     const small=document.createElement('canvas'),sw=64,sh=Math.max(1,Math.round(sw*H/W));small.width=sw;small.height=sh;
     const sc=small.getContext('2d'),source=p.isVideo?p.video:p.img,iw=p.isVideo?source.videoWidth:source.naturalWidth,ih=p.isVideo?source.videoHeight:source.naturalHeight,fit=Math.min(sw/iw,sh/ih),dw=iw*fit,dh=ih*fit;
-    sc.fillStyle='#09070e';sc.fillRect(0,0,sw,sh);sc.drawImage(source,(sw-dw)/2,(sh-dh)/2,dw,dh);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=progress;ctx.drawImage(small,0,0,W,H);ctx.imageSmoothingEnabled=true;
-   }else if(currentTransition==='wipe-left'||currentTransition==='wipe-right'){const reveal=W*progress,x=currentTransition==='wipe-left'?W-reveal:0;ctx.beginPath();ctx.rect(x,0,reveal,H);ctx.clip();drawMedia(p)}
-   else if(currentTransition==='blinds'){const bands=12,bandH=H/bands;ctx.beginPath();for(let n=0;n<bands;n++)ctx.rect(0,n*bandH,W*progress,bandH*.58);ctx.clip();drawMedia(p)}
-   else if(currentTransition==='zoom'){const scale=1.35-.35*progress;ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-W/2,-H/2);ctx.globalAlpha=progress;drawMedia(p)}
-   else{ctx.globalAlpha=progress;drawMedia(p)}
+    sc.fillStyle='#09070e';sc.fillRect(0,0,sw,sh);sc.drawImage(source,(sw-dw)/2,(sh-dh)/2,dw,dh);
+    ctx.imageSmoothingEnabled=false;ctx.globalAlpha=progress;ctx.drawImage(small,0,0,W,H);ctx.imageSmoothingEnabled=true;
+   }else if(currentTransition==='wipe-left'||currentTransition==='wipe-right'){
+    const reveal=W*progress,x=currentTransition==='wipe-left'?W-reveal:0;
+    ctx.beginPath();ctx.rect(x,0,reveal,H);ctx.clip();drawMedia(p);
+   }else if(currentTransition==='blinds'){
+    const bands=12,bandH=H/bands;ctx.beginPath();
+    for(let n=0;n<bands;n++)ctx.rect(0,n*bandH,W*progress,bandH*.58);
+    ctx.clip();drawMedia(p);
+   }else if(currentTransition==='zoom'){
+    const scale=1.35-.35*progress;ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-W/2,-H/2);
+    ctx.globalAlpha=progress;drawMedia(p);
+   }else{
+    ctx.globalAlpha=progress;drawMedia(p);
+   }
    ctx.restore();
+  }else{
+   ctx.save();ctx.filter=filterFor(s.effect);drawMedia(p);ctx.restore();
   }
+ }else{
+  ctx.save();ctx.filter=filterFor(s.effect);drawMedia(p);ctx.restore();
  }
  if(s.caption){
   ctx.save();ctx.font='bold '+s.captionSize+'px -apple-system, Arial';ctx.textAlign='center';ctx.textBaseline=s.captionPosition==='top'?'top':(s.captionPosition==='center'?'middle':'bottom');
