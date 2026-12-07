@@ -161,8 +161,12 @@ async function restoreProject(){
  }catch(e){restoringProject=false;say('Не удалось восстановить сохранённые фото.');}
 }
 function adaptCanvasToFirstPhoto(pixelBudget=2073600){
- if(!photos.length)return;const p=photos[0];if(!p.isVideo)ensureImage(p);const iw=p.isVideo?(p.video.videoWidth||0):(p.img?.naturalWidth||0),ih=p.isVideo?(p.video.videoHeight||0):(p.img?.naturalHeight||0);if(!iw||!ih)return;
- const scale=Math.min(1,Math.sqrt(pixelBudget/(iw*ih)));W=Math.max(2,Math.round(iw*scale));H=Math.max(2,Math.round(ih*scale));canvas.width=W;canvas.height=H;
+ // Экспорт всегда 16:9. Вертикальные и горизонтальные исходники целиком
+ // помещаются внутрь кадра через contain(), без обрезания и растяжения.
+ const aspect=16/9;
+ W=Math.max(2,Math.round(Math.sqrt(pixelBudget*aspect)));
+ H=Math.max(2,Math.round(W/aspect));
+ canvas.width=W;canvas.height=H;
 }
 function say(t){$('status').textContent=t}
 function updateList(){
