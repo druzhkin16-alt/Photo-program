@@ -299,10 +299,13 @@ function drawMedia(p){
  const iw=p.isVideo?source.videoWidth:source.naturalWidth;
  const ih=p.isVideo?source.videoHeight:source.naturalHeight;
  if(!iw||!ih||(p.isVideo?source.readyState<2:!source.complete))return;
- // Сначала мягкий размытый фон заполняет широкие поля.
- const fill=Math.max(W/iw,H/ih),fw=iw*fill,fh=ih*fill;
- ctx.save();ctx.filter='blur(30px) brightness(.55)';
- ctx.drawImage(source,(W-fw)/2-32,(H-fh)/2-32,fw+64,fh+64);
+ // Сначала очень сильно размытая копия фото заполняет весь кадр.
+ // Большой запас за краями не даёт резким краям проступить после размытия.
+ const fill=Math.max(W/iw,H/ih),fw=iw*fill,fh=ih*fill,bleed=220;
+ ctx.save();
+ ctx.globalAlpha=1;
+ ctx.filter='blur(90px) brightness(.48) saturate(1.15)';
+ ctx.drawImage(source,(W-fw)/2-bleed,(H-fh)/2-bleed,fw+bleed*2,fh+bleed*2);
  ctx.restore();
  // Поверх — исходник целиком, без обрезания и растяжения.
  const fit=Math.min(W/iw,H/ih),dw=iw*fit,dh=ih*fit;
