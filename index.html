@@ -264,8 +264,19 @@ function slideDurationMs(p,s){return p.isVideo&&Number.isFinite(p.video.duration
 function transitionDuration(index,s){return boundaryTransition(index,s)==='none'?0:550}
 function timelineLength(s=settings()){return photos.reduce((sum,p,i)=>sum+slideDurationMs(p,s)-transitionDuration(i,s),0)}
 function drawMedia(p){
- if(p.isVideo){const v=p.video;if(v.readyState<2)return;const scale=Math.min(W/v.videoWidth,H/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh)}
- else if(p.img&&p.img.complete)cover(p.img,1);
+ const source=p.isVideo?p.video:p.img;
+ if(!source)return;
+ const iw=p.isVideo?source.videoWidth:source.naturalWidth;
+ const ih=p.isVideo?source.videoHeight:source.naturalHeight;
+ if(!iw||!ih||(p.isVideo?source.readyState<2:!source.complete))return;
+ // Сначала мягкий размытый фон заполняет широкие поля.
+ const fill=Math.max(W/iw,H/ih),fw=iw*fill,fh=ih*fill;
+ ctx.save();ctx.filter='blur(30px) brightness(.55)';
+ ctx.drawImage(source,(W-fw)/2-32,(H-fh)/2-32,fw+64,fh+64);
+ ctx.restore();
+ // Поверх — исходник целиком, без обрезания и растяжения.
+ const fit=Math.min(W/iw,H/ih),dw=iw*fit,dh=ih*fit;
+ ctx.drawImage(source,(W-dw)/2,(H-dh)/2,dw,dh);
 }
 async function prepareFrame(time,s=settings()){
  const total=timelineLength(s),t=Math.max(0,Math.min(time,total-1));
