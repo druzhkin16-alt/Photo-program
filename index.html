@@ -217,7 +217,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
   },30);
  }
  function newGame(){chess=new Chess();selected=null;targets=[];thinking=false;render();status('Новая партия! Ты играешь белыми.');}
- $('openChessBtn').addEventListener('click',()=>{modal.classList.add('open');if(!chess)newGame()});
+ $('openChessBtn').addEventListener('click',()=>{modal.classList.add('open');if(!window.Chess){status('Не удалось загрузить шахматный модуль. Проверь интернет и обнови страницу.');return}if(!chess)newGame()});
  $('closeChessBtn').addEventListener('click',()=>modal.classList.remove('open'));
  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
  $('chessNewBtn').addEventListener('click',newGame);
