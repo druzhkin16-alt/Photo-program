@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d"><title>Chess Analyzer</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a2430;--line:#344252;--text:#eef3f8;--muted:#a9b7c6;--accent:#65d6a5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a24,#0c1118);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+main{max-width:760px;margin:auto;padding:18px 0 32px}h1{font-size:26px;margin:4px 0}p{color:var(--muted);line-height:1.45}.sub{font-size:13px;margin:5px 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.board{width:min(92vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);margin:12px auto;border:3px solid #536274;border-radius:5px;overflow:hidden;touch-action:manipulation}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;font-size:clamp(27px,8vw,52px);line-height:1;cursor:pointer;user-select:none}.light{background:#e8dfc9;color:#20242a}.dark{background:#78917f;color:#20242a}.sq.sel{box-shadow:inset 0 0 0 4px #f4d35e}.sq.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#17251c66;position:absolute}.sq.capture:after{content:"";position:absolute;inset:4px;border:4px solid #17251c88;border-radius:50%}.sq.last{background:#c9bd69}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}button,.filebtn{background:#263647;color:var(--text);border:1px solid #46586a;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer}button.primary{background:#176c50;border-color:#319b75}button:disabled{opacity:.45}
+textarea,input{width:100%;background:#101820;border:1px solid #435365;color:var(--text);border-radius:10px;padding:11px;font:14px/1.4 ui-monospace,monospace}textarea{min-height:110px;resize:vertical}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{text-align:center;color:var(--muted);font-size:14px;min-height:22px}.eval{font-size:24px;font-weight:700;color:var(--accent)}.moves{max-height:150px;overflow:auto;line-height:1.8;color:#d4dfeb}.hint{font-size:12px;color:var(--muted)}a{color:#8edfc0}
+@media(min-width:650px){.layout{display:grid;grid-template-columns:1fr 250px;gap:14px;align-items:start}.board{width:100%;margin:0}.side{display:flex;flex-direction:column;gap:10px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head>
+<body><main>
+<header><h1>♟ Chess Analyzer</h1><p class="sub">Разбор партий Chess.com · работает в Safari на iPhone</p></header>
+<div class="layout"><section><div class="board" id="board" aria-label="Шахматная доска"></div><div class="status" id="status">Белые ходят первыми. Нажми фигуру, затем клетку.</div>
+<div class="panel"><div class="controls"><button id="undo">↶ Назад</button><button id="flip">⇅ Перевернуть</button><button id="reset">Новая партия</button></div></div></section>
+<aside class="side"><div class="panel"><b>Анализ позиции</b><p class="hint">Проверка через публичную базу оценок Lichess. Не все позиции есть в базе.</p><div class="eval" id="eval">—</div><div id="best" class="hint">Загрузи партию или сделай ход.</div><button class="primary" id="analyze" style="width:100%;margin-top:12px">Анализировать</button><button id="lichess" style="width:100%;margin-top:8px">Открыть в Lichess</button></div>
+<div class="panel"><b>Импорт партии Chess.com</b><p class="hint">На Chess.com открой партию → Поделиться/Экспорт → скопируй PGN и вставь сюда.</p><textarea id="pgn" placeholder='[Event "Live Chess"]&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea><button class="primary" id="load" style="width:100%;margin-top:8px">Загрузить PGN</button><div class="hint" id="pgnmsg"></div></div>
+<div class="panel"><b>Позиция по FEN</b><input id="fen" placeholder="Вставь FEN-позицию"><button id="loadfen" style="width:100%;margin-top:8px">Загрузить FEN</button></div>
+<div class="panel"><b>Ходы партии</b><div class="moves" id="moves">Пока ходов нет.</div></div></aside></div>
+<p class="hint">Учебный инструмент для анализа после партии. Не предназначен для подсказок во время рейтинговой игры.</p>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+if(!window.Chess){$('status').textContent='Не удалось загрузить шахматную библиотеку. Проверь интернет и обнови страницу.';return;}
+const game=new Chess();let selected=null,flipped=false,lastMove=null;
+const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+function render(){
+ const b=$('board');b.innerHTML='';const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h'];const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+ const moves=selected?game.moves({square:selected,verbose:true}):[];
+ ranks.forEach((r,ri)=>files.forEach((f,fi)=>{const sq=f+r,p=game.get(sq),el=document.createElement('div');el.className='sq '+(((ri+fi)%2===0)?'light':'dark');if(selected===sq)el.classList.add('sel');if(moves.some(m=>m.to===sq))el.classList.add(p?'capture':'target');if(lastMove&&(lastMove.from===sq||lastMove.to===sq))el.classList.add('last');el.textContent=p?glyph[p.color][p.type]:'';el.setAttribute('role','button');el.setAttribute('aria-label',sq);el.onclick=()=>tap(sq);b.appendChild(el);}));
+ const hist=game.history();$('moves').textContent=hist.length?hist.map((m,i)=>(i%2===0?Math.floor(i/2+1)+'. ':'')+m).join(' '):'Пока ходов нет.';
+ $('fen').value=game.fen();$('status').textContent=game.isCheckmate()?'Мат!':game.isDraw()?'Ничья':game.isCheck()?'Шах!':(game.turn()==='w'?'Ход белых':'Ход чёрных');
+}
+function tap(sq){const p=game.get(sq);if(selected){let mv=game.move({from:selected,to:sq,promotion:'q'});if(mv){lastMove=mv;selected=null;render();return;}}if(p&&p.color===game.turn()){selected=sq}else selected=null;render();}
+$('undo').onclick=()=>{const m=game.undo();if(m){lastMove=null;selected=null;render();}};
+$('flip').onclick=()=>{flipped=!flipped;render();};
+$('reset').onclick=()=>{game.reset();lastMove=null;selected=null;$('eval').textContent='—';$('best').textContent='Новая партия.';render();};
+$('load').onclick=()=>{const ok=game.load_pgn($('pgn').value);if(ok){lastMove=null;selected=null;$('pgnmsg').textContent='Партия загружена.';render();}else $('pgnmsg').textContent='Не удалось прочитать PGN. Проверь скопированный текст.';};
+$('loadfen').onclick=()=>{if(game.load($('fen').value.trim())){lastMove=null;selected=null;render();}else $('status').textContent='Некорректная FEN-позиция.';};
+$('analyze').onclick=async()=>{const btn=$('analyze');btn.disabled=true;btn.textContent='Ищу оценку…';$('eval').textContent='…';$('best').textContent='Запрос к базе Lichess';try{const u='https://lichess.org/api/cloud-eval?fen='+encodeURIComponent(game.fen())+'&multiPv=3';const res=await fetch(u);if(!res.ok)throw Error('not found');const d=await res.json();const cp=d.pvs&&d.pvs[0]?d.pvs[0].cp:null;const mate=d.pvs&&d.pvs[0]?d.pvs[0].mate:null;$('eval').textContent=mate!==null?'Мат '+mate:(cp===null?'Оценка недоступна':(cp/100).toFixed(2));$('best').textContent=d.pvs&&d.pvs[0]?'Лучший вариант: '+d.pvs[0].moves:'Вариантов нет.';}catch(e){$('eval').textContent='Нет данных';$('best').textContent='Этой позиции нет в облачной базе. Открой её в Lichess для полного анализа движком.';}finally{btn.disabled=false;btn.textContent='Анализировать';}};
+$('lichess').onclick=()=>window.open('https://lichess.org/analysis/'+encodeURIComponent(game.fen()),'_blank','noopener');
+render();
+})();
+</script></body></html>
