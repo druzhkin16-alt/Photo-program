@@ -2,104 +2,107 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101522"><title>Maks Creative — редактор персонажей</title>
+<meta name="theme-color" content="#111827"><title>Maks Creative — 3D мир</title>
 <style>
-:root{color-scheme:dark;--bg:#101522;--panel:#1b2435;--line:#35445d;--text:#f4f7ff;--muted:#aab8cf;--accent:#8b7cff}
-*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,sans-serif}
-body{background:radial-gradient(ellipse at 50% -20%,#35456b,#101522 65%)}
-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #ffffff18;background:#101522cc}
-.brand{font-size:19px;font-weight:950;letter-spacing:.3px}header a{color:#ddd7ff;text-decoration:none;background:#29334a;padding:9px 13px;border-radius:10px}
-main{max-width:1600px;margin:auto;padding:14px 18px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.tabs{display:flex;gap:8px}
-button,select{border:1px solid var(--line);background:#263149;color:white;border-radius:10px;padding:10px 13px;font:650 13px system-ui;cursor:pointer}
-button:hover{filter:brightness(1.18)}button.active,.primary{background:linear-gradient(110deg,#725ff0,#a34ed0);border-color:transparent}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:stretch}
-.stage{position:relative;min-width:0;height:calc(100vh - 125px);min-height:560px;max-height:1050px;background:#8eb4d4;border:1px solid #53627a;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #0005}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-.hint{position:absolute;left:14px;bottom:13px;padding:9px 12px;background:#111827d9;border:1px solid #ffffff22;border-radius:9px;color:#e5eaff;font-size:12px;pointer-events:none}
-.fullscreen{position:absolute;right:13px;top:13px;background:#111827d9;border:1px solid #ffffff44}
-.side{height:calc(100vh - 125px);min-height:560px;max-height:1050px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}
-.side h2{font-size:16px;margin:0 0 13px}.side h3{font-size:12px;color:#b9c5dc;text-transform:uppercase;letter-spacing:.8px;margin:18px 0 8px}
-.field{margin:11px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;accent-color:var(--accent)}.field input[type=color]{height:38px;padding:3px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2 button{padding:10px 5px}.row{display:flex;gap:8px}.row button{flex:1}
-.presetgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.preset{display:flex;align-items:center;gap:8px;text-align:left;padding:9px;background:#121b2b}.swatch{width:25px;height:25px;border-radius:8px;border:1px solid #ffffff55;flex:none}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}.status{color:#d6ccff;min-height:20px;margin-top:10px;font-size:12px}.hidden{display:none!important}
-body:fullscreen main{max-width:none;padding:10px;height:calc(100vh - 58px)}body:fullscreen .layout{height:calc(100vh - 90px)}body:fullscreen .stage,body:fullscreen .side{height:100%;max-height:none}
-@media(max-width:850px){header{height:54px;padding:0 12px}main{padding:10px}.layout{grid-template-columns:1fr}.stage{height:58vh;min-height:390px}.side{height:auto;min-height:0;max-height:none}.topbar{align-items:flex-start;flex-direction:column}.side .presetgrid{grid-template-columns:repeat(2,1fr)}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#82b5df;color:#fff;font:14px system-ui,Arial}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand,.pill,.panel{background:#101827d9;border:1px solid #ffffff35;box-shadow:0 6px 24px #0003;backdrop-filter:blur(8px);border-radius:13px}
+.brand{padding:10px 14px;font-weight:900;font-size:17px}.topright{display:flex;gap:8px;pointer-events:auto}
+button,a{font:650 13px system-ui;color:white;background:#202d43;border:1px solid #ffffff35;border-radius:10px;padding:10px 13px;text-decoration:none;cursor:pointer}
+button:hover,a:hover{filter:brightness(1.2)}.pill{padding:9px 12px;font-size:12px}
+#controls{position:absolute;left:16px;bottom:16px;padding:12px 14px;max-width:260px;line-height:1.6;font-size:12px}
+#crosshair{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);opacity:.85}
+#panel{position:absolute;right:16px;top:76px;width:260px;padding:14px;pointer-events:auto;display:none}
+#panel.open{display:block}.panel h3{margin:0 0 10px;font-size:15px}.field{margin:10px 0}.field label{display:block;color:#c5d2e6;font-size:12px;margin-bottom:5px}.field select,.field input{width:100%}.field select{background:#26364f;color:#fff;border:1px solid #ffffff44;border-radius:8px;padding:9px}.field input[type=color]{height:38px;border:0;background:transparent}
+#message{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#101827d9;border-radius:12px;padding:10px 15px;opacity:0;transition:opacity .2s}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:#14223699;backdrop-filter:blur(5px);pointer-events:auto}
+.startbox{width:min(440px,calc(100% - 32px));background:#101827f2;border:1px solid #ffffff3d;border-radius:20px;padding:24px;text-align:center;box-shadow:0 20px 70px #0007}.startbox h1{font-size:27px;margin:0 0 8px}.startbox p{color:#c6d3e6;line-height:1.55}.startbox button{background:linear-gradient(110deg,#725ff0,#a34ed0);font-size:16px;padding:13px 22px}
+#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#101827d9;padding:12px 18px;border-radius:12px}
+@media(max-width:650px){#controls{max-width:190px;font-size:11px}.brand{font-size:14px}.top{left:8px;right:8px}.topright button,.topright a{padding:8px;font-size:11px}#panel{right:8px;width:230px}}
 </style></head>
 <body>
-<header><div class="brand">⚡ Maks Creative</div><a href="./index.html">← В Maks promt</a></header>
-<main>
-<div class="topbar"><div class="tabs"><button class="active" id="skinTab">👕 Персонаж</button><button id="buildTab">🧱 Строительство</button></div><div class="row"><button id="fullscreen">⛶ На весь экран</button></div></div>
-<div class="layout">
-<div class="stage" id="stage"><canvas id="scene"></canvas><div class="hint" id="hint">Вращай персонажа мышью. Выбирай костюм и детали справа.</div><button class="fullscreen" id="stageFull">⛶</button></div>
-<aside class="side">
-<section id="skinPanel"><h2>Гардероб персонажа</h2>
-<h3>Готовые образы</h3><div class="presetgrid" id="presets"></div>
-<h3>Настрой внешний вид</h3>
-<div class="field"><label>Костюм</label><input id="bodyColor" type="color" value="#2877c7"></div>
-<div class="field"><label>Шлем / волосы</label><input id="headColor" type="color" value="#f0bd54"></div>
-<div class="field"><label>Обувь</label><input id="shoeColor" type="color" value="#202b40"></div>
-<div class="field"><label>Дополнительная броня</label><input id="armorColor" type="color" value="#e2e8f0"></div>
-<div class="field"><label>Тип головы</label><select id="headType"><option value="hair">Причёска</option><option value="helmet">Боевой шлем</option><option value="mask">Маска</option><option value="hood">Капюшон</option></select></div>
-<div class="field"><label>Аксессуар за спиной</label><select id="backpack"><option value="pack">Тактический рюкзак</option><option value="wings">Энергокрылья</option><option value="cape">Плащ</option><option value="none">Без аксессуара</option></select></div>
-<div class="field"><label>Стиль костюма</label><select id="style"><option value="hero">Боец</option><option value="ninja">Ниндзя</option><option value="robot">Киборг</option><option value="space">Космонавт</option></select></div>
-<div class="row"><button id="randomSkin" class="primary">🎲 Случайный образ</button><button id="resetSkin">Сброс</button></div>
-<div class="note">Образы оригинальные, в духе ярких костюмов королевской битвы. Это не официальные скины Fortnite и не копии игровых моделей.</div>
-</section>
-<section id="buildPanel" class="hidden"><h2>Строительство</h2><h3>Выбери деталь</h3>
-<div class="tools"><button data-piece="wall">🧱 Стена</button><button data-piece="floor">▰ Пол</button><button data-piece="ramp">◢ Пандус</button><button data-piece="roof">⌂ Крыша</button></div>
-<div class="field"><label>Материал</label><select id="material"><option value="#bd8a52">Дерево</option><option value="#8795a8">Камень</option><option value="#668da9">Металл</option></select></div>
-<div class="field"><label>Цвет</label><input id="pieceColor" type="color" value="#bd8a52"></div>
-<div class="row"><button id="rotate">↻ Повернуть</button><button id="delete" class="primary">✕ Удалить</button></div>
-<div class="row" style="margin-top:8px"><button id="clear">Очистить</button><button id="save">⬇ Скачать план</button></div>
-<div class="note">Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай мышью для вращения вида.</div></section>
-<div class="status" id="status">Выбери образ персонажа.</div>
-</aside></div></main>
-<script>
-(()=>{const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
-let mode='skin',yaw=-.38,drag=null,parts=[],selected=-1,tool='wall',rotation=0;
-const defaults={body:'#2877c7',head:'#f0bd54',shoe:'#202b40',armor:'#e2e8f0',headType:'hair',backpack:'pack',style:'hero'};
-const skin={...defaults};
-const presets=[
-{name:'Штурмовик',body:'#2877c7',head:'#d6b17c',shoe:'#202b40',armor:'#e6edf7',style:'hero',headType:'helmet',backpack:'pack'},
-{name:'Ночной ниндзя',body:'#25283c',head:'#d94c67',shoe:'#101522',armor:'#69758d',style:'ninja',headType:'hood',backpack:'cape'},
-{name:'Неоновый рейдер',body:'#b23ce0',head:'#53f2db',shoe:'#20243c',armor:'#f1cf46',style:'space',headType:'helmet',backpack:'wings'},
-{name:'Пустынный боец',body:'#b77b42',head:'#e9c18d',shoe:'#493c31',armor:'#d7b889',style:'hero',headType:'hood',backpack:'pack'},
-{name:'Киборг X',body:'#4b647b',head:'#c8d8e9',shoe:'#202a38',armor:'#38d7e8',style:'robot',headType:'helmet',backpack:'pack'},
-{name:'Ледяной',body:'#83cce8',head:'#e7f7ff',shoe:'#315d82',armor:'#e7fbff',style:'space',headType:'helmet',backpack:'wings'},
-{name:'Огненный',body:'#bd3b2e',head:'#ffbd42',shoe:'#332333',armor:'#f28b34',style:'hero',headType:'mask',backpack:'cape'},
-{name:'Разведчик',body:'#526b4c',head:'#c7a77e',shoe:'#343c31',armor:'#a7b48b',style:'ninja',headType:'hood',backpack:'pack'}];
-function apply(p){Object.assign(skin,p);['body','head','shoe','armor'].forEach(k=>$(k+'Color').value=skin[k]);['headType','backpack','style'].forEach(k=>$(k).value=skin[k]);draw()}
-presets.forEach((p)=>{const b=document.createElement('button');b.className='preset';b.innerHTML='<span class="swatch" style="background:'+p.body+'"></span><span>'+p.name+'</span>';b.onclick=()=>apply(p);$('presets').appendChild(b)});
-function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
-function project(x,y,z){const w=canvas.clientWidth,h=canvas.clientHeight,scl=Math.min(w/10,h/6.5),c=Math.cos(yaw),s=Math.sin(yaw);return [w/2+(x*c-z*s)*scl,h*.72+(x*s+z*c)*scl-y*scl]}
-function shade(hex,a){let n=parseInt(hex.slice(1),16),v=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,x+a)));return '#'+v.map(x=>x.toString(16).padStart(2,'0')).join('')}
-function polygon(pts,color,stroke='#182235'){ctx.beginPath();pts.forEach((p,i)=>{let q=project(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
-function block(x,y,z,w,h,d,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[x-w/2,y+h,z-d/2],B=[x+w/2,y+h,z-d/2],C=[x+w/2,y+h,z+d/2],E=[x-w/2,y+h,z+d/2];polygon([A,B,C,E],color);polygon([a,b,B,A],shade(color,-22));polygon([b,c,C,B],shade(color,-38))}
-function line3(a,b,color,width){const p=project(...a),q=project(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke()}
-function oval(x,y,z,rx,ry,color){const p=project(x,y,z),scale=Math.min(canvas.clientWidth/10,canvas.clientHeight/6.5);ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(p[0],p[1],rx*scale,ry*scale,0,0,Math.PI*2);ctx.fill()}
-function drawGround(){let w=canvas.clientWidth,h=canvas.clientHeight;let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#83b5dd');g.addColorStop(.57,'#c0d8e8');g.addColorStop(.571,'#657c58');g.addColorStop(1,'#344b3b');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);for(let i=-9;i<=9;i++){line3([i,0,-9],[i,0,9],'#d9e8d833',1);line3([-9,0,i],[9,0,i],'#d9e8d833',1)}}
-function drawPerson(){const s=skin;/* backpack behind body */if(s.backpack==='pack')block(0,.95,-.43,.68,.85,.25,shade(s.armor,-25));if(s.backpack==='cape'){polygon([[-.42,1.5,-.35],[.42,1.5,-.35],[.52,.15,-.38],[-.5,.15,-.38]],'#a52f54')}if(s.backpack==='wings'){polygon([[-.4,1.35,-.3],[-1.25,2,-.25],[-.9,.65,-.25]],'#55d9f0');polygon([[.4,1.35,-.3],[1.25,2,-.25],[.9,.65,-.25]],'#55d9f0')}
-/* legs and boots */block(-.25,.05,0,.34,.78,.38,s.body);block(.25,.05,0,.34,.78,.38,s.body);block(-.25,.02,.08,.42,.2,.55,s.shoe);block(.25,.02,.08,.42,.2,.55,s.shoe);line3([-.25,.35,.2],[-.25,.58,.2],s.armor,.09*canvas.clientWidth/10);line3([.25,.35,.2],[.25,.58,.2],s.armor,.09*canvas.clientWidth/10);
-/* torso */block(0,.82,0,.9,.95,.48,s.body);block(0,1.12,.255,.58,.42,.07,s.armor);block(0,.72,.26,.45,.18,.07,shade(s.armor,-35));block(0,.55,.27,.68,.13,.06,s.shoe);
-/* shoulders, arms, gloves */block(-.62,1.18,0,.38,.42,.42,s.armor);block(.62,1.18,0,.38,.42,.42,s.armor);block(-.68,.62,0,.28,.62,.3,s.body);block(.68,.62,0,.28,.62,.3,s.body);block(-.68,.27,.04,.32,.2,.34,s.shoe);block(.68,.27,.04,.32,.2,.34,s.shoe);
-/* head */block(0,1.82,0,.62,.68,.58,s.head);if(s.headType==='helmet'){block(0,2.25,0,.76,.2,.7,s.armor);block(0,2.12,.29,.58,.12,.08,shade(s.armor,-35))}else if(s.headType==='hood'){block(0,2.12,-.04,.78,.55,.68,shade(s.body,-28));block(0,1.98,.3,.5,.18,.08,s.head)}else if(s.headType==='mask'){block(0,1.9,.31,.52,.25,.1,s.armor)}else{block(0,2.34,-.03,.68,.16,.62,shade(s.head,-30));block(-.27,2.2,0,.16,.2,.58,shade(s.head,-25))}
-if(s.style==='robot'){block(0,1.98,.32,.38,.12,.08,'#39e4f2');oval(-.13,2.06,.34,.045,.045,'#4df5ff');oval(.13,2.06,.34,.045,.045,'#4df5ff')}else{oval(-.14,2.05,.31,.045,.045,'#182235');oval(.14,2.05,.31,.045,.045,'#182235');line3([-.08,1.91,.32],[.08,1.91,.32],'#603b36',.025*canvas.clientWidth/10)}
-/* costume emblem */oval(0,1.35,.31,.12,.12,s.style==='ninja'?'#f34d6d':'#f6d45c');}
-function drawPart(p,i){if(p.type==='wall')block(p.x,0,p.z,1.8,2,.16,p.color);else if(p.type==='floor')polygon([[p.x-.9,.08,p.z-.9],[p.x+.9,.08,p.z-.9],[p.x+.9,.08,p.z+.9],[p.x-.9,.08,p.z+.9]],p.color);else if(p.type==='roof'){polygon([[p.x-.9,1.4,p.z-.9],[p.x,2.1,p.z-.9],[p.x,2.1,p.z+.9],[p.x-.9,1.4,p.z+.9]],p.color);polygon([[p.x,2.1,p.z-.9],[p.x+.9,1.4,p.z-.9],[p.x+.9,1.4,p.z+.9],[p.x,2.1,p.z+.9]],shade(p.color,-18))}else polygon([[p.x-.9,0,p.z-.8],[p.x+.9,0,p.z-.8],[p.x+.9,1.6,p.z+.8],[p.x-.9,1.6,p.z+.8]],p.color);if(i===selected){let q=project(p.x,2.3,p.z);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],10,0,Math.PI*2);ctx.stroke()}}
-function draw(){if(!canvas.clientWidth)return;drawGround();if(mode==='skin')drawPerson();else parts.forEach(drawPart)}
-function setMode(m){mode=m;$('skinPanel').classList.toggle('hidden',m!=='skin');$('buildPanel').classList.toggle('hidden',m!=='build');$('skinTab').classList.toggle('active',m==='skin');$('buildTab').classList.toggle('active',m==='build');$('hint').textContent=m==='skin'?'Вращай персонажа мышью. Выбирай костюм и детали справа.':'Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай для вращения.';draw()}
-$('skinTab').onclick=()=>setMode('skin');$('buildTab').onclick=()=>setMode('build');
-['bodyColor','headColor','shoeColor','armorColor','headType','backpack','style'].forEach(id=>$(id).addEventListener('input',()=>{skin.body=$('bodyColor').value;skin.head=$('headColor').value;skin.shoe=$('shoeColor').value;skin.armor=$('armorColor').value;skin.headType=$('headType').value;skin.backpack=$('backpack').value;skin.style=$('style').value;draw()}));
-$('randomSkin').onclick=()=>apply(presets[Math.floor(Math.random()*presets.length)]);$('resetSkin').onclick=()=>apply(defaults);
-document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{tool=b.dataset.piece;$('status').textContent='Выбрано: '+b.textContent.trim()});$('material').onchange=()=>{$('pieceColor').value=$('material').value};
-$('rotate').onclick=()=>{rotation=(rotation+1)%4;if(selected>=0)parts[selected].rotation=rotation;draw()};$('delete').onclick=()=>{if(selected>=0){parts.splice(selected,1);selected=-1;draw()}};
-$('clear').onclick=()=>{parts=[];selected=-1;draw();$('status').textContent='Площадка очищена.'};
-canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(drag.moved){yaw+=dx*.008;drag.x=e.clientX;drag.y=e.clientY;draw()}});
-canvas.addEventListener('pointerup',e=>{if(!drag)return;let moved=drag.moved;drag=null;if(mode==='build'&&!moved){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left-canvas.clientWidth/2,z=e.clientY-r.top-canvas.clientHeight*.72,sc=Math.min(canvas.clientWidth/10,canvas.clientHeight/6.5),gx=Math.round((x/sc)*Math.cos(yaw)+(z/sc)*Math.sin(yaw)),gz=Math.round((-x/sc)*Math.sin(yaw)+(z/sc)*Math.cos(yaw));parts.push({type:tool,x:Math.round(gx/2)*2,z:Math.round(gz/2)*2,color:$('pieceColor').value,rotation});selected=parts.length-1;draw();$('status').textContent='Деталь добавлена.'}});
-$('save').onclick=()=>{let blob=new Blob([JSON.stringify({version:2,parts},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maks-build.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='План постройки скачан.'};
-async function fullscreen(){try{if(!document.fullscreenElement)await $('stage').requestFullscreen();else await document.exitFullscreen()}catch(e){$('status').textContent='Полный экран недоступен в этом браузере.'}setTimeout(resize,150)}
-$('fullscreen').onclick=fullscreen;$('stageFull').onclick=fullscreen;document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));
-new ResizeObserver(resize).observe(canvas);window.addEventListener('resize',resize);apply(presets[0]);resize();
-})();
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div class="brand">⚡ Maks Creative · 3D</div><div class="topright"><a href="./index.html">← Maks promt</a><button id="skinBtn">👕 Скин</button><button id="buildBtn">🧱 Строить</button><button id="fullBtn">⛶ Экран</button></div></div>
+ <div id="crosshair"></div>
+ <div id="controls" class="panel">**Управление**<br>W A S D — ходить<br>Мышь — камера<br>Пробел — прыжок<br>Shift — бег<br>Клик — поставить постройку<br>Esc — освободить мышь</div>
+ <div id="panel" class="panel"><h3>👕 Настройка персонажа</h3>
+  <div class="field"><label>Готовый образ</label><select id="preset"><option value="blue">Штурмовик</option><option value="ninja">Ночной ниндзя</option><option value="neon">Неоновый рейдер</option><option value="desert">Пустынный боец</option><option value="robot">Киборг</option><option value="ice">Ледяной</option><option value="fire">Огненный</option></select></div>
+  <div class="field"><label>Цвет костюма</label><input id="bodyColor" type="color" value="#2877c7"></div>
+  <div class="field"><label>Цвет брони</label><input id="armorColor" type="color" value="#e2e8f0"></div>
+  <div class="field"><label>Цвет головы / шлема</label><input id="headColor" type="color" value="#d6b17c"></div>
+  <div class="field"><label>Голова</label><select id="headType"><option value="helmet">Боевой шлем</option><option value="hair">Причёска</option><option value="hood">Капюшон</option><option value="mask">Маска</option></select></div>
+  <div class="field"><label>Аксессуар</label><select id="backpack"><option value="pack">Рюкзак</option><option value="cape">Плащ</option><option value="wings">Энергокрылья</option><option value="none">Нет</option></select></div>
+  <button id="closePanel" style="width:100%">Готово</button>
+ </div>
+ <div id="message"></div>
+</div>
+<div id="start"><div class="startbox"><h1>Добро пожаловать в Maks Creative</h1><p>Теперь это 3D-мир от третьего лица. Управляй персонажем клавишами WASD, крути камеру мышью, прыгай и строй.</p><button id="play">▶ Играть</button><p style="font-size:11px">На компьютере лучше играть в полноэкранном режиме. Для управления мышью нажми «Играть».</p></div></div>
+<div id="loading">Загрузка 3D-мира…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc4ee);scene.fog=new THREE.Fog(0x8bc4ee,38,100);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x59644c,2));
+const sun=new THREE.DirectionalLight(0xfff0d4,2.4);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const mat=(color,rough=.75,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat('#547b49'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(200,100,0x9bbd83,0x78966c);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.23;scene.add(grid);
+function box(parent,x,y,z,w,h,d,color,metal=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.55,metal));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function tree(x,z){const g=new THREE.Group();scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2,7),mat('#765034'));trunk.position.y=1;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.25-i*.18,2.3,7),mat(i%2?'#347b45':'#438d4b'));crown.position.y=2.4+i*.72;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z)}
+function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat('#78828a'));m.position.set(x,s*.55,z);m.scale.y=.7;m.castShadow=true;m.receiveShadow=true;scene.add(m)}
+for(let i=0;i<65;i++){const a=i/65*Math.PI*2,r=23+(i%5)*3;tree(Math.cos(a)*r,Math.sin(a)*r)}
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*36,z=(Math.random()-.5)*36;if(Math.hypot(x,z)>9)rock(x,z,.5+Math.random()*.9)}
+// small outpost and crates to make the island feel playable
+for(let x=-7;x<=7;x+=7){box(scene,x,1.3,-13,5,2.6,.5,'#8a6a4c');box(scene,x,2.7,-13,5,.25,.7,'#4e3b2b')}
+for(let i=0;i<9;i++){let x=(i%3-1)*3,z=-5-Math.floor(i/3)*3;box(scene,x,.55,z,1.1,1.1,1.1,['#bd8a52','#71869b','#9c744b'][i%3])}
+// player group and articulated simple game avatar
+const player=new THREE.Group();scene.add(player);
+const avatar=new THREE.Group();player.add(avatar);
+let bodyMat=mat('#2877c7'),armorMat=mat('#e2e8f0'),headMat=mat('#d6b17c'),shoeMat=mat('#202b40');
+const parts={};
+function rebuildAvatar(){while(avatar.children.length)avatar.remove(avatar.children[0]);const add=(name,x,y,z,w,h,d,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;avatar.add(mesh);parts[name]=mesh;return mesh};
+add('leftLeg',-.24,.48,0,.34,.88,.4,bodyMat);add('rightLeg',.24,.48,0,.34,.88,.4,bodyMat);
+add('leftBoot',-.24,.12,.08,.42,.24,.55,shoeMat);add('rightBoot',.24,.12,.08,.42,.24,.55,shoeMat);
+add('torso',0,1.35,0,.9,.95,.48,bodyMat);add('chest',0,1.43,.255,.58,.43,.07,armorMat);add('belt',0,.93,.25,.68,.13,.07,shoeMat);
+add('leftArm',-.62,1.35,0,.3,.76,.34,bodyMat);add('rightArm',.62,1.35,0,.3,.76,.34,bodyMat);add('leftShoulder',-.64,1.65,0,.4,.36,.4,armorMat);add('rightShoulder',.64,1.65,0,.4,.36,.4,armorMat);
+add('head',0,2.12,0,.62,.65,.58,headMat);
+const eyes=mat('#142237');add('eyeL',-.14,2.18,.3,.07,.07,.025,eyes);add('eyeR',.14,2.18,.3,.07,.07,.025,eyes);
+const helmet=add('helmet',0,2.48,0,.78,.2,.7,armorMat);helmet.visible=true;
+const backpack=add('backpack',0,1.38,-.39,.65,.78,.25,mat('#36475b'));
+const cape=add('cape',0,1.13,-.42,.72,1.3,.08,mat('#9a3158'));cape.visible=false;
+const wingL=add('wingL',-.72,1.45,-.4,.8,.9,.12,mat('#47d9ec'));wingL.rotation.z=-.4;wingL.visible=false;
+const wingR=add('wingR',.72,1.45,-.4,.8,.9,.12,mat('#47d9ec'));wingR.rotation.z=.4;wingR.visible=false;
+}
+rebuildAvatar();
+const looks={blue:['#2877c7','#e2e8f0','#d6b17c'],ninja:['#24283b','#59647b','#b84c67'],neon:['#a638d1','#f0d04e','#42ead7'],desert:['#ae7845','#d8c19b','#d8b48a'],robot:['#52687e','#39d7e8','#c5d8e8'],ice:['#79c9e8','#eafaff','#d9f3ff'],fire:['#b6382e','#f2a13b','#ffc15b']};
+function setLook(key){const v=looks[key]||looks.blue;bodyMat.color.set(v[0]);armorMat.color.set(v[1]);headMat.color.set(v[2]);const isRobot=key==='robot';parts.head.scale.set(isRobot?.8:1,isRobot?.92:1,1);parts.helmet.visible=$('headType').value==='helmet'||isRobot;parts.backpack.visible=$('backpack').value==='pack';parts.cape.visible=$('backpack').value==='cape';parts.wingL.visible=parts.wingR.visible=$('backpack').value==='wings';shoeMat.color.set(key==='ice'?'#315d82':'#202b40')}
+$('preset').onchange=()=>setLook($('preset').value);
+$('bodyColor').oninput=e=>bodyMat.color.set(e.target.value);$('armorColor').oninput=e=>armorMat.color.set(e.target.value);$('headColor').oninput=e=>headMat.color.set(e.target.value);
+$('headType').onchange=()=>{parts.helmet.visible=$('headType').value==='helmet';parts.head.scale.set(1,1,1)};
+$('backpack').onchange=()=>{parts.backpack.visible=$('backpack').value==='pack';parts.cape.visible=$('backpack').value==='cape';parts.wingL.visible=parts.wingR.visible=$('backpack').value==='wings'};
+let yaw=0,pitch=.22,keys={},velocityY=0,onGround=true,playing=false,buildMode=false,builds=[];
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function message(t){$('message').textContent=t;$('message').style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>$('message').style.opacity=0,1700)}
+function pointer(){renderer.domElement.requestPointerLock?.()}
+$('play').onclick=()=>{$('start').style.display='none';playing=true;pointer()};
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&playing)message('Нажми на игру, чтобы снова захватить мышь')});
+renderer.domElement.addEventListener('click',()=>{if(playing&&document.pointerLockElement!==renderer.domElement&&!buildMode)pointer()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.1,Math.min(.75,pitch+e.movementY*.0018))}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&onGround&&playing){velocityY=8.5;onGround=false}if(e.code==='KeyB'&&playing)toggleBuild()});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+function toggleBuild(){buildMode=!buildMode;$('buildBtn').textContent=buildMode?'✕ Выйти из стройки':'🧱 Строить';message(buildMode?'Режим строительства: кликни по земле':'Режим игры');if(buildMode)document.exitPointerLock?.();else if(playing)pointer()}
+$('buildBtn').onclick=toggleBuild;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!buildMode||!playing)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-rect.left)/rect.width*2-1;mouse.y=-(e.clientY-rect.top)/rect.height*2+1;raycaster.setFromCamera(mouse,camera);const hit=raycaster.intersectObject(ground)[0];if(hit){const p=hit.point;const m=new THREE.Mesh(new THREE.BoxGeometry(3,2.6,.22),mat('#bd8a52'));m.position.set(Math.round(p.x/3)*3,1.3,Math.round(p.z/3)*3);m.castShadow=true;m.receiveShadow=true;scene.add(m);builds.push(m);message('Стена поставлена') }});
+$('skinBtn').onclick=()=>{$('panel').classList.toggle('open');document.exitPointerLock?.()};$('closePanel').onclick=()=>{$('panel').classList.remove('open');if(playing)pointer()};
+$('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(playing&&!buildMode&&document.pointerLockElement===renderer.domElement){let forward=Number(keys.KeyW||keys.ArrowUp)-Number(keys.KeyS||keys.ArrowDown),side=Number(keys.KeyD||keys.ArrowRight)-Number(keys.KeyA||keys.ArrowLeft);let len=Math.hypot(forward,side)||1;forward/=len;side/=len;const speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;player.position.x+=dx;player.position.z+=dz;if(forward||side){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(performance.now()*.012)*.28;parts.leftLeg.rotation.x=swing;parts.rightLeg.rotation.x=-swing;parts.leftArm.rotation.x=-swing*.7;parts.rightArm.rotation.x=swing*.7}else{parts.leftLeg.rotation.x=parts.rightLeg.rotation.x=parts.leftArm.rotation.x=parts.rightArm.rotation.x=0}}
+if(!onGround){velocityY-=20*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}}
+const target=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z);const distance=6.7;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance+1.1,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.lerp(desired,.16);camera.lookAt(target);
+renderer.render(scene,camera)}
+const clock=new THREE.Clock();animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+setLook('blue');$('loading').style.display='none';
 </script></body></html>
