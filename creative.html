@@ -55,7 +55,13 @@
 <div class="buttons" data-tab="4"><button id="random">🎲 Случайный</button><button id="reset">↺ Сбросить</button></div>
 </aside><div class="hint" id="gameHint"><b>Игра:</b><br>WASD — ходить · мышь — обзор<br>Пробел — прыжок · Shift — бег<br>B — строительство · 1/2/3 — детали<br>В режиме строительства нажми мышью, чтобы поставить блок.</div>
 <script type="module">
-const THREE=await (async()=>{try{return await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e){return await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}})();
+const boot=document.getElementById('bootMessage');
+boot.textContent='Подключаем 3D-движок…';
+async function loadThree(url,ms){return Promise.race([import(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))])}
+let THREE;
+try{THREE=await loadThree('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',9000)}
+catch(first){try{boot.textContent='Пробуем второй сервер 3D…';THREE=await loadThree('https://unpkg.com/three@0.160.0/build/three.module.js',9000)}
+catch(second){boot.innerHTML='Не удалось загрузить 3D-движок. Проверь интернет и обнови страницу.<br><button onclick="location.reload()" style="margin-top:12px;padding:10px 18px">Повторить загрузку</button>';throw second}}
 const host=document.getElementById('view'),scene=new THREE.Scene();scene.background=new THREE.Color('#202b40');
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,78);camera.position.set(0,3.2,-7);
 const renderer=new THREE.WebGLRenderer({antialias:true});const isMobile=matchMedia('(max-width:700px)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.15:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
@@ -69,7 +75,7 @@ const sun=new THREE.DirectionalLight('#fff2d6',2.4);sun.position.set(-65,95,35);
 // Ocean
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:'#258bc1',roughness:.28,metalness:.08,side:THREE.DoubleSide}));ocean.rotation.x=-Math.PI/2;ocean.position.y=-3.2;scene.add(ocean);
 // Island heightfield with a gently raised centre and sloping beaches
-const N=isMobile?72:120,S=220,positions=[],colors=[],indices=[];
+const N=isMobile?48:96,S=220,positions=[],colors=[],indices=[];
 for(let z=0;z<=N;z++){for(let x=0;x<=N;x++){const wx=(x/N-.5)*S,wz=(z/N-.5)*S;const r=Math.sqrt(wx*wx+wz*wz);const edge=Math.max(0,1-r/100);const wave=Math.sin(wx*.11)*Math.cos(wz*.09)*1.3+Math.sin((wx+wz)*.055)*1.1;const h=-3.1+Math.pow(edge,1.35)*3.1+wave*edge*.45;positions.push(wx,h,wz);let col;if(h<-.8)col=[.76,.69,.49];else if(h>1.8)col=[.34,.43,.28];else col=[.30,.55,.27];colors.push(...col)}}
 for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,d=a+N+1,e=d+1;indices.push(a,d,b,b,d,e)}
 const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
@@ -86,8 +92,8 @@ road([[-72,48],[-45,42],[-24,55],[0,45],[28,58],[55,45],[74,55]],2.8);
 // Trees, rocks and shrubs scattered through the green areas
 const trunkMat=new THREE.MeshStandardMaterial({color:'#765038',roughness:1}),leafA=new THREE.MeshStandardMaterial({color:'#2e7547',roughness:1}),leafB=new THREE.MeshStandardMaterial({color:'#438a4e',roughness:1}),rockA=new THREE.MeshStandardMaterial({color:'#777f7b',roughness:1});
 function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.27*s,2.1*s,7),trunkMat);trunk.position.set(x,1.05*s,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.05-j*.13)*s,1.75*s,7),j%2?leafB:leafA);crown.position.set(x,(2.25+j*.65)*s,z);crown.castShadow=true;scene.add(crown)}}
-for(let i=0;i<(isMobile?55:125);i++){const a=i*2.399,r=13+(i%29)*2.65,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>91||Math.hypot(x,z)<13)continue;tree(x,z,.72+(i%5)*.11)}
-for(let i=0;i<(isMobile?22:48);i++){const a=i*2.17,r=17+(i%21)*3.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>94)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%4)*.24,0),rockA);rock.position.set(x,.25,z);rock.scale.y=.65;rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;scene.add(rock)}
+for(let i=0;i<(isMobile?28:95);i++){const a=i*2.399,r=13+(i%29)*2.65,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>91||Math.hypot(x,z)<13)continue;tree(x,z,.72+(i%5)*.11)}
+for(let i=0;i<(isMobile?12:36);i++){const a=i*2.17,r=17+(i%21)*3.2,x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>94)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%4)*.24,0),rockA);rock.position.set(x,.25,z);rock.scale.y=.65;rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;scene.add(rock)}
 // Small stylized buildings for several explorable points of interest
 const wallMat=new THREE.MeshStandardMaterial({color:'#e4d3ad',roughness:1}),roofMat=new THREE.MeshStandardMaterial({color:'#a64e38',roughness:1}),woodMat=new THREE.MeshStandardMaterial({color:'#79523a',roughness:1}),metalMat=new THREE.MeshStandardMaterial({color:'#526775',roughness:.8,metalness:.2});
 function house(x,z,s=1,color=0){const walls=new THREE.Mesh(new THREE.BoxGeometry(7*s,4*s,6*s),color===1?woodMat:wallMat);walls.position.set(x,2*s,z);walls.castShadow=true;walls.receiveShadow=true;scene.add(walls);const roof=new THREE.Mesh(new THREE.ConeGeometry(5.4*s,2.8*s,4),color===1?metalMat:roofMat);roof.position.set(x,5.1*s,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);const door=new THREE.Mesh(new THREE.BoxGeometry(1.05*s,2.2*s,.12*s),woodMat);door.position.set(x,1.1*s,z+3.06*s);scene.add(door);for(const dx of [-2,2]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.1*s,1*s,.1*s),new THREE.MeshStandardMaterial({color:'#86c8dd',emissive:'#234c61',emissiveIntensity:.3}));win.position.set(x+dx*s,2.5*s,z+3.08*s);scene.add(win)}}
