@@ -1,108 +1,63 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111827"><title>Maks Creative — 3D мир</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>Maks Creative — 3D скин</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#82b5df;color:#fff;font:14px system-ui,Arial}
-#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand,.pill,.panel{background:#101827d9;border:1px solid #ffffff35;box-shadow:0 6px 24px #0003;backdrop-filter:blur(8px);border-radius:13px}
-.brand{padding:10px 14px;font-weight:900;font-size:17px}.topright{display:flex;gap:8px;pointer-events:auto}
-button,a{font:650 13px system-ui;color:white;background:#202d43;border:1px solid #ffffff35;border-radius:10px;padding:10px 13px;text-decoration:none;cursor:pointer}
-button:hover,a:hover{filter:brightness(1.2)}.pill{padding:9px 12px;font-size:12px}
-#controls{position:absolute;left:16px;bottom:16px;padding:12px 14px;max-width:260px;line-height:1.6;font-size:12px}
-#crosshair{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);opacity:.85}
-#panel{position:absolute;right:16px;top:76px;width:260px;padding:14px;pointer-events:auto;display:none}
-#panel.open{display:block}.panel h3{margin:0 0 10px;font-size:15px}.field{margin:10px 0}.field label{display:block;color:#c5d2e6;font-size:12px;margin-bottom:5px}.field select,.field input{width:100%}.field select{background:#26364f;color:#fff;border:1px solid #ffffff44;border-radius:8px;padding:9px}.field input[type=color]{height:38px;border:0;background:transparent}
-#message{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#101827d9;border-radius:12px;padding:10px 15px;opacity:0;transition:opacity .2s}
-#start{position:absolute;inset:0;display:grid;place-items:center;background:#14223699;backdrop-filter:blur(5px);pointer-events:auto}
-.startbox{width:min(440px,calc(100% - 32px));background:#101827f2;border:1px solid #ffffff3d;border-radius:20px;padding:24px;text-align:center;box-shadow:0 20px 70px #0007}.startbox h1{font-size:27px;margin:0 0 8px}.startbox p{color:#c6d3e6;line-height:1.55}.startbox button{background:linear-gradient(110deg,#725ff0,#a34ed0);font-size:16px;padding:13px 22px}
-#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#101827d9;padding:12px 18px;border-radius:12px}
-@media(max-width:650px){#controls{max-width:190px;font-size:11px}.brand{font-size:14px}.top{left:8px;right:8px}.topright button,.topright a{padding:8px;font-size:11px}#panel{right:8px;width:230px}}
-</style></head>
-<body>
-<div id="game"></div>
-<div id="hud">
- <div class="top"><div class="brand">⚡ Maks Creative · 3D</div><div class="topright"><a href="./index.html">← Maks promt</a><button id="skinBtn">👕 Скин</button><button id="buildBtn">🧱 Строить</button><button id="fullBtn">⛶ Экран</button></div></div>
- <div id="crosshair"></div>
- <div id="controls" class="panel">**Управление**<br>W A S D — ходить<br>Мышь — камера<br>Пробел — прыжок<br>Shift — бег<br>Клик — поставить постройку<br>Esc — освободить мышь</div>
- <div id="panel" class="panel"><h3>👕 Настройка персонажа</h3>
-  <div class="field"><label>Готовый образ</label><select id="preset"><option value="blue">Штурмовик</option><option value="ninja">Ночной ниндзя</option><option value="neon">Неоновый рейдер</option><option value="desert">Пустынный боец</option><option value="robot">Киборг</option><option value="ice">Ледяной</option><option value="fire">Огненный</option></select></div>
-  <div class="field"><label>Цвет костюма</label><input id="bodyColor" type="color" value="#2877c7"></div>
-  <div class="field"><label>Цвет брони</label><input id="armorColor" type="color" value="#e2e8f0"></div>
-  <div class="field"><label>Цвет головы / шлема</label><input id="headColor" type="color" value="#d6b17c"></div>
-  <div class="field"><label>Голова</label><select id="headType"><option value="helmet">Боевой шлем</option><option value="hair">Причёска</option><option value="hood">Капюшон</option><option value="mask">Маска</option></select></div>
-  <div class="field"><label>Аксессуар</label><select id="backpack"><option value="pack">Рюкзак</option><option value="cape">Плащ</option><option value="wings">Энергокрылья</option><option value="none">Нет</option></select></div>
-  <button id="closePanel" style="width:100%">Готово</button>
- </div>
- <div id="message"></div>
-</div>
-<div id="start"><div class="startbox"><h1>Добро пожаловать в Maks Creative</h1><p>Теперь это 3D-мир от третьего лица. Управляй персонажем клавишами WASD, крути камеру мышью, прыгай и строй.</p><button id="play">▶ Играть</button><p style="font-size:11px">На компьютере лучше играть в полноэкранном режиме. Для управления мышью нажми «Играть».</p></div></div>
-<div id="loading">Загрузка 3D-мира…</div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font:14px system-ui,Arial}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.top{position:fixed;z-index:2;top:15px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.brand,.top a,.top button,.panel,.hint{background:#101827dc;border:1px solid #ffffff30;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0005;border-radius:13px}.brand{padding:11px 15px;font-weight:900;font-size:17px}.top .actions{display:flex;gap:8px;pointer-events:auto}.top a,.top button,button{color:#fff;text-decoration:none;padding:10px 14px;font-weight:700;cursor:pointer;background:#26364d;border:1px solid #ffffff35;border-radius:10px}.top button.primary{background:#7257e8}.panel{position:fixed;z-index:2;right:18px;top:82px;width:280px;padding:16px;max-height:calc(100vh - 110px);overflow:auto}.panel h2{margin:0 0 5px;font-size:19px}.sub{color:#aebbd0;font-size:12px;margin-bottom:14px}.field{margin:13px 0}.field label{display:flex;justify-content:space-between;color:#d4deed;font-size:12px;margin-bottom:6px}.field input,.field select{width:100%}.field select{background:#26364d;color:#fff;border:1px solid #ffffff30;padding:10px;border-radius:9px}.field input[type=color]{height:38px;border:0;background:transparent}.field input[type=range]{accent-color:#927bff}.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.swatch{height:31px;border-radius:8px;border:2px solid #ffffff55;cursor:pointer}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.buttons button{font-size:12px;padding:10px 6px}.hint{position:fixed;bottom:17px;left:18px;padding:10px 13px;color:#d4deed;font-size:12px;line-height:1.55}.hint b{color:#fff}.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#ffffff55;font-size:12px}@media(max-width:700px){.panel{right:8px;top:70px;width:230px;padding:12px}.brand{font-size:13px}.top{left:8px;right:8px}.top a,.top button{font-size:11px;padding:8px}.hint{left:8px;bottom:8px;font-size:10px;max-width:170px}}
+</style></head><body>
+<div id="view"></div><div class="top"><div class="brand">⚡ MAKS CREATIVE · 3D SKIN</div><div class="actions"><a href="./index.html">← Maks promt</a><button id="fullscreen">⛶ Экран</button></div></div>
+<aside class="panel"><h2>Редактор скина</h2><div class="sub">Настрой персонажа и вращай его мышью</div>
+<div class="field"><label>Готовый образ</label><select id="preset"><option value="blue">Штурмовик</option><option value="ninja">Ночной ниндзя</option><option value="neon">Неоновый</option><option value="desert">Пустынный</option><option value="ice">Ледяной</option><option value="fire">Огненный</option><option value="robot">Киборг</option></select></div>
+<div class="field"><label>Основной цвет</label><input id="body" type="color" value="#2877c7"></div><div class="field"><label>Цвет брони</label><input id="armor" type="color" value="#e2e8f0"></div><div class="field"><label>Цвет головы</label><input id="head" type="color" value="#d6b17c"></div>
+<div class="field"><label>Голова</label><select id="headType"><option value="helmet">Боевой шлем</option><option value="hood">Капюшон</option><option value="hair">Волосы</option><option value="mask">Маска</option></select></div>
+<div class="field"><label>Спина</label><select id="back"><option value="pack">Рюкзак</option><option value="cape">Плащ</option><option value="wings">Энергокрылья</option><option value="none">Без аксессуара</option></select></div>
+<div class="field"><label>Рост <span id="heightVal">100%</span></label><input id="height" type="range" min="85" max="115" value="100"></div>
+<div class="field"><label>Цвет глаз</label><input id="eyes" type="color" value="#39d9ff"></div>
+<div class="field"><label>Быстрые цвета</label><div class="swatches" id="swatches"></div></div>
+<div class="buttons"><button id="random">🎲 Случайный</button><button id="reset">↺ Сбросить</button></div>
+</aside><div class="hint"><b>Управление:</b><br>Зажми левую кнопку мыши — вращать<br>Колесо — приблизить / отдалить<br>Перетаскивание по экрану — осмотреть скин</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc4ee);scene.fog=new THREE.Fog(0x8bc4ee,38,100);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9efff,0x59644c,2));
-const sun=new THREE.DirectionalLight(0xfff0d4,2.4);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
-const mat=(color,rough=.75,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat('#547b49'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(200,100,0x9bbd83,0x78966c);grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.23;scene.add(grid);
-function box(parent,x,y,z,w,h,d,color,metal=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.55,metal));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function tree(x,z){const g=new THREE.Group();scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2,7),mat('#765034'));trunk.position.y=1;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.25-i*.18,2.3,7),mat(i%2?'#347b45':'#438d4b'));crown.position.y=2.4+i*.72;crown.castShadow=true;g.add(crown)}g.position.set(x,0,z)}
-function rock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat('#78828a'));m.position.set(x,s*.55,z);m.scale.y=.7;m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-for(let i=0;i<65;i++){const a=i/65*Math.PI*2,r=23+(i%5)*3;tree(Math.cos(a)*r,Math.sin(a)*r)}
-for(let i=0;i<22;i++){let x=(Math.random()-.5)*36,z=(Math.random()-.5)*36;if(Math.hypot(x,z)>9)rock(x,z,.5+Math.random()*.9)}
-// small outpost and crates to make the island feel playable
-for(let x=-7;x<=7;x+=7){box(scene,x,1.3,-13,5,2.6,.5,'#8a6a4c');box(scene,x,2.7,-13,5,.25,.7,'#4e3b2b')}
-for(let i=0;i<9;i++){let x=(i%3-1)*3,z=-5-Math.floor(i/3)*3;box(scene,x,.55,z,1.1,1.1,1.1,['#bd8a52','#71869b','#9c744b'][i%3])}
-// player group and articulated simple game avatar
-const player=new THREE.Group();scene.add(player);
-const avatar=new THREE.Group();player.add(avatar);
-let bodyMat=mat('#2877c7'),armorMat=mat('#e2e8f0'),headMat=mat('#d6b17c'),shoeMat=mat('#202b40');
-const parts={};
-function rebuildAvatar(){while(avatar.children.length)avatar.remove(avatar.children[0]);const add=(name,x,y,z,w,h,d,material)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;avatar.add(mesh);parts[name]=mesh;return mesh};
-add('leftLeg',-.24,.48,0,.34,.88,.4,bodyMat);add('rightLeg',.24,.48,0,.34,.88,.4,bodyMat);
-add('leftBoot',-.24,.12,.08,.42,.24,.55,shoeMat);add('rightBoot',.24,.12,.08,.42,.24,.55,shoeMat);
-add('torso',0,1.35,0,.9,.95,.48,bodyMat);add('chest',0,1.43,.255,.58,.43,.07,armorMat);add('belt',0,.93,.25,.68,.13,.07,shoeMat);
-add('leftArm',-.62,1.35,0,.3,.76,.34,bodyMat);add('rightArm',.62,1.35,0,.3,.76,.34,bodyMat);add('leftShoulder',-.64,1.65,0,.4,.36,.4,armorMat);add('rightShoulder',.64,1.65,0,.4,.36,.4,armorMat);
-add('head',0,2.12,0,.62,.65,.58,headMat);
-const eyes=mat('#142237');add('eyeL',-.14,2.18,.3,.07,.07,.025,eyes);add('eyeR',.14,2.18,.3,.07,.07,.025,eyes);
-const helmet=add('helmet',0,2.48,0,.78,.2,.7,armorMat);helmet.visible=true;
-const backpack=add('backpack',0,1.38,-.39,.65,.78,.25,mat('#36475b'));
-const cape=add('cape',0,1.13,-.42,.72,1.3,.08,mat('#9a3158'));cape.visible=false;
-const wingL=add('wingL',-.72,1.45,-.4,.8,.9,.12,mat('#47d9ec'));wingL.rotation.z=-.4;wingL.visible=false;
-const wingR=add('wingR',.72,1.45,-.4,.8,.9,.12,mat('#47d9ec'));wingR.rotation.z=.4;wingR.visible=false;
+const host=document.getElementById('view'),scene=new THREE.Scene();scene.background=new THREE.Color('#202b40');
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(4,3.2,7);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#dceeff','#39465d',2.2));const key=new THREE.DirectionalLight('#fff0d6',3);key.position.set(-4,8,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);const rim=new THREE.DirectionalLight('#6c8cff',2);rim.position.set(5,4,-5);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:'#29374d',roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.15,.025,8,100),new THREE.MeshStandardMaterial({color:'#7489ad',metalness:.6,roughness:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
+const mat=(c,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:.48,metalness:m});
+const root=new THREE.Group();scene.add(root);const model=new THREE.Group();root.add(model);let materials={},parts={};
+function build(){while(model.children.length)model.remove(model.children[0]);parts={};
+const add=(n,x,y,z,w,h,d,m,round=false)=>{let mesh=new THREE.Mesh(round?new THREE.CapsuleGeometry(w/2,h-w,6,12):new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh);parts[n]=mesh;return mesh};
+const skin=materials.skin,armor=materials.armor,cloth=materials.cloth,metal=materials.metal,eye=materials.eye;
+add('leftLeg',-.24,.57,0,.37,1.05,.42,cloth);add('rightLeg',.24,.57,0,.37,1.05,.42,cloth);
+add('leftKnee',-.24,.48,.225,.31,.3,.12,armor);add('rightKnee',.24,.48,.225,.31,.3,.12,armor);
+add('leftBoot',-.24,.13,.12,.43,.25,.62,metal);add('rightBoot',.24,.13,.12,.43,.25,.62,metal);
+add('torso',0,1.52,0,.94,1.05,.52,cloth);add('chest',0,1.62,.29,.72,.53,.12,armor);add('belt',0,1.03,.03, .86,.16,.56,metal);
+add('leftArm',-.67,1.55,0,.34,.86,.38,cloth);add('rightArm',.67,1.55,0,.34,.86,.38,cloth);
+add('leftShoulder',-.69,1.88,0,.47,.42,.46,armor);add('rightShoulder',.69,1.88,0,.47,.42,.46,armor);
+add('leftGlove',-.67,1.04,.04,.36,.25,.38,metal);add('rightGlove',.67,1.04,.04,.36,.25,.38,metal);
+add('neck',0,2.1,0,.32,.25,.3,skin);add('face',0,2.43,.02,.66,.68,.58,skin);
+add('eyeL',-.16,2.48,.315,.095,.07,.035,eye);add('eyeR',.16,2.48,.315,.095,.07,.035,eye);
+add('visor',0,2.48,.35,.53,.18,.07,metal);
+add('helmet',0,2.82,-.005,.83,.3,.72,armor);add('hood',0,2.72,-.06,.9,.65,.82,cloth);add('hair',0,2.82,-.03,.78,.28,.68,metal);
+parts.helmet.visible=true;parts.hood.visible=false;parts.hair.visible=false;
+add('backpack',0,1.55,-.39,.72,.9,.35,metal);add('cape',0,1.22,-.48,.8,1.45,.09,cloth);parts.cape.visible=false;
+add('wingL',-.86,1.65,-.42,.9,1.05,.13,armor);parts.wingL.rotation.z=-.42;parts.wingL.visible=false;add('wingR',.86,1.65,-.42,.9,1.05,.13,armor);parts.wingR.rotation.z=.42;parts.wingR.visible=false;
+const badge=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.05,6),mat('#f3c64e',.4));badge.rotation.x=Math.PI/2;badge.position.set(0,1.68,.37);badge.castShadow=true;model.add(badge);
 }
-rebuildAvatar();
-const looks={blue:['#2877c7','#e2e8f0','#d6b17c'],ninja:['#24283b','#59647b','#b84c67'],neon:['#a638d1','#f0d04e','#42ead7'],desert:['#ae7845','#d8c19b','#d8b48a'],robot:['#52687e','#39d7e8','#c5d8e8'],ice:['#79c9e8','#eafaff','#d9f3ff'],fire:['#b6382e','#f2a13b','#ffc15b']};
-function setLook(key){const v=looks[key]||looks.blue;bodyMat.color.set(v[0]);armorMat.color.set(v[1]);headMat.color.set(v[2]);const isRobot=key==='robot';parts.head.scale.set(isRobot?.8:1,isRobot?.92:1,1);parts.helmet.visible=$('headType').value==='helmet'||isRobot;parts.backpack.visible=$('backpack').value==='pack';parts.cape.visible=$('backpack').value==='cape';parts.wingL.visible=parts.wingR.visible=$('backpack').value==='wings';shoeMat.color.set(key==='ice'?'#315d82':'#202b40')}
-$('preset').onchange=()=>setLook($('preset').value);
-$('bodyColor').oninput=e=>bodyMat.color.set(e.target.value);$('armorColor').oninput=e=>armorMat.color.set(e.target.value);$('headColor').oninput=e=>headMat.color.set(e.target.value);
-$('headType').onchange=()=>{parts.helmet.visible=$('headType').value==='helmet';parts.head.scale.set(1,1,1)};
-$('backpack').onchange=()=>{parts.backpack.visible=$('backpack').value==='pack';parts.cape.visible=$('backpack').value==='cape';parts.wingL.visible=parts.wingR.visible=$('backpack').value==='wings'};
-let yaw=0,pitch=.22,keys={},velocityY=0,onGround=true,playing=false,buildMode=false,builds=[];
-const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
-function message(t){$('message').textContent=t;$('message').style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>$('message').style.opacity=0,1700)}
-function pointer(){renderer.domElement.requestPointerLock?.()}
-$('play').onclick=()=>{$('start').style.display='none';playing=true;pointer()};
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement&&playing)message('Нажми на игру, чтобы снова захватить мышь')});
-renderer.domElement.addEventListener('click',()=>{if(playing&&document.pointerLockElement!==renderer.domElement&&!buildMode)pointer()});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0024;pitch=Math.max(-.1,Math.min(.75,pitch+e.movementY*.0018))}});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&onGround&&playing){velocityY=8.5;onGround=false}if(e.code==='KeyB'&&playing)toggleBuild()});
-document.addEventListener('keyup',e=>keys[e.code]=false);
-function toggleBuild(){buildMode=!buildMode;$('buildBtn').textContent=buildMode?'✕ Выйти из стройки':'🧱 Строить';message(buildMode?'Режим строительства: кликни по земле':'Режим игры');if(buildMode)document.exitPointerLock?.();else if(playing)pointer()}
-$('buildBtn').onclick=toggleBuild;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!buildMode||!playing)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-rect.left)/rect.width*2-1;mouse.y=-(e.clientY-rect.top)/rect.height*2+1;raycaster.setFromCamera(mouse,camera);const hit=raycaster.intersectObject(ground)[0];if(hit){const p=hit.point;const m=new THREE.Mesh(new THREE.BoxGeometry(3,2.6,.22),mat('#bd8a52'));m.position.set(Math.round(p.x/3)*3,1.3,Math.round(p.z/3)*3);m.castShadow=true;m.receiveShadow=true;scene.add(m);builds.push(m);message('Стена поставлена') }});
-$('skinBtn').onclick=()=>{$('panel').classList.toggle('open');document.exitPointerLock?.()};$('closePanel').onclick=()=>{$('panel').classList.remove('open');if(playing)pointer()};
-$('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(playing&&!buildMode&&document.pointerLockElement===renderer.domElement){let forward=Number(keys.KeyW||keys.ArrowUp)-Number(keys.KeyS||keys.ArrowDown),side=Number(keys.KeyD||keys.ArrowRight)-Number(keys.KeyA||keys.ArrowLeft);let len=Math.hypot(forward,side)||1;forward/=len;side/=len;const speed=(keys.ShiftLeft||keys.ShiftRight)?10:6;const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;player.position.x+=dx;player.position.z+=dz;if(forward||side){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(performance.now()*.012)*.28;parts.leftLeg.rotation.x=swing;parts.rightLeg.rotation.x=-swing;parts.leftArm.rotation.x=-swing*.7;parts.rightArm.rotation.x=swing*.7}else{parts.leftLeg.rotation.x=parts.rightLeg.rotation.x=parts.leftArm.rotation.x=parts.rightArm.rotation.x=0}}
-if(!onGround){velocityY-=20*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}}
-const target=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z);const distance=6.7;const desired=new THREE.Vector3(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance+1.1,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.lerp(desired,.16);camera.lookAt(target);
-renderer.render(scene,camera)}
-const clock=new THREE.Clock();animate();window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-setLook('blue');$('loading').style.display='none';
+function setColors(){materials={skin:mat(document.getElementById('head').value),armor:mat(document.getElementById('armor').value,.65),cloth:mat(document.getElementById('body').value),metal:mat('#26374d',.75),eye:mat(document.getElementById('eyes').value,.3,.25)};build();applyAccessories()}
+function applyAccessories(){const t=document.getElementById('headType').value;parts.helmet.visible=t==='helmet';parts.hood.visible=t==='hood';parts.hair.visible=t==='hair';parts.visor.visible=t==='mask'||t==='helmet';const b=document.getElementById('back').value;parts.backpack.visible=b==='pack';parts.cape.visible=b==='cape';parts.wingL.visible=parts.wingR.visible=b==='wings'}
+function updateColors(){materials.skin.color.set(document.getElementById('head').value);materials.armor.color.set(document.getElementById('armor').value);materials.cloth.color.set(document.getElementById('body').value);materials.eye.color.set(document.getElementById('eyes').value)}
+const presets={blue:['#2877c7','#e2e8f0','#d6b17c'],ninja:['#24283b','#59647b','#b84c67'],neon:['#a638d1','#f0d04e','#42ead7'],desert:['#ae7845','#d8c19b','#d8b48a'],ice:['#79c9e8','#eafaff','#d9f3ff'],fire:['#b6382e','#f2a13b','#ffc15b'],robot:['#52687e','#39d7e8','#c5d8e8']};
+function preset(k){const p=presets[k];document.getElementById('body').value=p[0];document.getElementById('armor').value=p[1];document.getElementById('head').value=p[2];document.getElementById('headType').value=k==='robot'?'helmet':k==='ninja'?'mask':'helmet';updateColors();applyAccessories()}
+document.getElementById('preset').onchange=e=>preset(e.target.value);
+['body','armor','head','eyes'].forEach(id=>document.getElementById(id).oninput=updateColors);
+['headType','back'].forEach(id=>document.getElementById(id).onchange=applyAccessories);
+document.getElementById('height').oninput=e=>{model.scale.y=Number(e.target.value)/100;document.getElementById('heightVal').textContent=e.target.value+'%'};
+const colors=['#2877c7','#e33d52','#36a879','#a638d1','#e6a23c','#dcecf4','#252b3b','#f2d14c','#36c6d6','#a5b0c2'];const sw=document.getElementById('swatches');colors.forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.onclick=()=>{document.getElementById('body').value=c;updateColors()};sw.appendChild(b)});
+document.getElementById('random').onclick=()=>{const ks=Object.keys(presets);preset(ks[Math.floor(Math.random()*ks.length)]);document.getElementById('back').value=['pack','cape','wings','none'][Math.floor(Math.random()*4)];applyAccessories()};
+document.getElementById('reset').onclick=()=>{document.getElementById('preset').value='blue';document.getElementById('back').value='pack';document.getElementById('height').value=100;model.scale.y=1;preset('blue');document.getElementById('heightVal').textContent='100%';applyAccessories()};
+let dragging=false,px=0,py=0,rot=0,tilt=0,dist=7.4;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;rot+=(e.clientX-px)*.009;tilt=Math.max(-.35,Math.min(.5,tilt+(e.clientY-py)*.006));px=e.clientX;py=e.clientY});renderer.domElement.addEventListener('wheel',e=>{dist=Math.max(4.5,Math.min(11,dist+e.deltaY*.008))},{passive:true});
+document.getElementById('fullscreen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+function animate(){requestAnimationFrame(animate);root.rotation.y=rot;camera.position.set(Math.sin(0)*dist,3.05+tilt,dist);camera.lookAt(0,1.45,0);renderer.render(scene,camera)}setColors();animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
