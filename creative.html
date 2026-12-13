@@ -56,12 +56,8 @@
 </aside><div class="hint" id="gameHint"><b>Игра:</b><br>WASD — ходить · мышь — обзор<br>Пробел — прыжок · Shift — бег<br>B — строительство · 1/2/3 — детали<br>В режиме строительства нажми мышью, чтобы поставить блок.</div>
 <script type="module">
 const boot=document.getElementById('bootMessage');
-boot.textContent='Подключаем 3D-движок…';
-async function loadThree(url,ms){return Promise.race([import(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))])}
-let THREE;
-try{THREE=await loadThree('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',9000)}
-catch(first){try{boot.textContent='Пробуем второй сервер 3D…';THREE=await loadThree('https://unpkg.com/three@0.160.0/build/three.module.js',9000)}
-catch(second){boot.innerHTML='Не удалось загрузить 3D-движок. Проверь интернет и обнови страницу.<br><button onclick="location.reload()" style="margin-top:12px;padding:10px 18px">Повторить загрузку</button>';throw second}}
+boot.textContent='Загружаем локальный 3D-движок…';
+const THREE=await import('./three.module.js');
 const host=document.getElementById('view'),scene=new THREE.Scene();scene.background=new THREE.Color('#202b40');
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,78);camera.position.set(0,3.2,-7);
 const renderer=new THREE.WebGLRenderer({antialias:true});const isMobile=matchMedia('(max-width:700px)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.15:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
