@@ -23,8 +23,27 @@
 .buttons{margin-top:14px}
 .hint{left:8px;bottom:8px;font-size:10px;max-width:165px;padding:8px}
 }
+
+#gameHud{position:fixed;inset:0;z-index:3;pointer-events:none}
+.gameStatus{position:absolute;left:18px;top:82px;padding:8px 12px;border-radius:10px;background:#101827c9;border:1px solid #ffffff30;color:#e8efff;font-size:12px;font-weight:800}
+.gameActions{position:absolute;right:18px;top:82px;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:390px}
+.gameActions button,#mobileControls button{padding:10px 12px;font-size:12px;background:#18263cdd;border:1px solid #ffffff55;color:white;border-radius:10px;font-weight:800;touch-action:none}
+.gameActions button.active{background:#7257e8}
+#mobileControls{display:none;pointer-events:none;position:absolute;inset:auto 14px 20px}
+#stickArea{pointer-events:auto;width:116px;height:116px;border-radius:50%;background:#10182788;border:2px solid #ffffff66;position:relative;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#dce7ffbb;border:2px solid white}
+.mobileRight{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:repeat(2,70px);gap:8px;pointer-events:auto}
+.mobileRight button{height:54px}
+#mobileJump{grid-column:2}
+@media(max-width:700px){
+.gameStatus{top:68px;left:8px;font-size:9px;padding:6px 8px}
+.gameActions{top:106px;right:8px;max-width:180px;gap:4px}
+.gameActions button{font-size:9px;padding:8px 7px}
+#mobileControls{display:block}
+.hint{display:none}
+}
 </style></head><body>
-<div id="view"></div><div class="top"><div class="brand">⚡ MAKS CREATIVE · 3D SKIN</div><div class="actions"><a href="./index.html">← Maks promt</a><button id="skinToggle" class="primary">👕 Выбрать скин</button><button id="fullscreen">⛶ Экран</button></div></div>
+<div id="view"></div><div id="gameHud"><div class="gameStatus">РЕЖИМ ИГРЫ · WASD / B · 1–3</div><div class="gameActions"><button id="buildToggle">🧱 Строить: выкл.</button><button data-piece="wall" class="piece active">Стена</button><button data-piece="floor" class="piece">Пол</button><button data-piece="ramp" class="piece">Лестница</button><button id="placeBuild">＋ Поставить</button></div><div id="mobileControls"><div id="stickArea"><div id="stick"></div></div><div class="mobileRight"><button id="mobileJump">⬆ Прыжок</button><button id="mobileBuild">🧱 Строить</button><button id="mobilePlace">＋</button></div></div></div><div class="top"><div class="brand">⚡ MAKS CREATIVE · 3D SKIN</div><div class="actions"><a href="./index.html">← Maks promt</a><button id="skinToggle" class="primary">👕 Выбрать скин</button><button id="fullscreen">⛶ Экран</button></div></div>
 <aside class="panel" id="skinPanel" hidden><button id="closeSkin" style="float:right">✕</button><h2>Редактор скина</h2><div class="sub">ПК: клавиши 1–4 · Телефон: кнопки ниже</div><div class="editor-tabs" id="editorTabs"><button data-tab="1">1 Персонаж</button><button data-tab="2">2 Одежда</button><button data-tab="3">3 Цвета</button><button data-tab="4">4 Детали</button></div>
 <div class="field" data-tab="1"><label>Готовый образ</label><select id="preset"><option value="tactical">Тактический (как на фото)</option><option value="blue">Штурмовик</option><option value="ninja">Ночной ниндзя</option><option value="neon">Неоновый</option><option value="desert">Пустынный</option><option value="ice">Ледяной</option><option value="fire">Огненный</option><option value="robot">Киборг</option></select></div>
 <div class="field" data-tab="3"><label>Основной цвет</label><input id="body" type="color" value="#2877c7"></div><div class="field" data-tab="3"><label>Цвет брони</label><input id="armor" type="color" value="#e2e8f0"></div><div class="field" data-tab="3"><label>Цвет головы</label><input id="head" type="color" value="#d6b17c"></div>
@@ -34,17 +53,16 @@
 <div class="field" data-tab="3"><label>Цвет глаз</label><input id="eyes" type="color" value="#39d9ff"></div>
 <div class="field" data-tab="3"><label>Быстрые цвета</label><div class="swatches" id="swatches"></div></div>
 <div class="buttons" data-tab="4"><button id="random">🎲 Случайный</button><button id="reset">↺ Сбросить</button></div>
-</aside><div class="hint"><b>Управление:</b><br>Зажми левую кнопку мыши — вращать<br>Колесо — приблизить / отдалить<br>Перетаскивание по экрану — осмотреть скин</div>
+</aside><div class="hint" id="gameHint"><b>Игра:</b><br>WASD — ходить · мышь — обзор<br>Пробел — прыжок · Shift — бег<br>B — строительство · 1/2/3 — детали<br>В режиме строительства нажми мышью, чтобы поставить блок.</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const host=document.getElementById('view'),scene=new THREE.Scene();scene.background=new THREE.Color('#202b40');
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(4,3.2,7);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);camera.position.set(0,4,8);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight('#dceeff','#39465d',2.2));const key=new THREE.DirectionalLight('#fff0d6',3);key.position.set(-4,8,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);const rim=new THREE.DirectionalLight('#6c8cff',2);rim.position.set(5,4,-5);scene.add(rim);
 scene.background=new THREE.Color('#91b9d8');
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:'#526d4d',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;ground.receiveShadow=true;scene.add(ground);
-const platform=new THREE.Mesh(new THREE.CylinderGeometry(2.15,2.25,.16,64),new THREE.MeshStandardMaterial({color:'#687b83',roughness:.72}));platform.position.y=.02;platform.receiveShadow=true;platform.castShadow=true;scene.add(platform);
-const rimRing=new THREE.Mesh(new THREE.TorusGeometry(2.13,.035,8,100),new THREE.MeshStandardMaterial({color:'#d5dfd8',metalness:.35,roughness:.45}));rimRing.rotation.x=Math.PI/2;rimRing.position.y=.12;scene.add(rimRing);
+
 const hillMat=new THREE.MeshStandardMaterial({color:'#647b67',roughness:1});
 for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const h=5+(i%4)*1.6;const hill=new THREE.Mesh(new THREE.ConeGeometry(5+(i%3),h,7),hillMat);hill.position.set(Math.cos(a)*38,h/2-1,Math.sin(a)*38);hill.scale.z=1.5;scene.add(hill)}
 const trunkMat=new THREE.MeshStandardMaterial({color:'#514333'}),leafMat=new THREE.MeshStandardMaterial({color:'#315d42'});
@@ -111,6 +129,44 @@ let dragging=false,px=0,py=0,rot=0,tilt=0,dist=7.4;renderer.domElement.addEventL
 const tabButtons=[...document.querySelectorAll('#editorTabs button')];let activeTab='1';function setTab(n){activeTab=String(n);tabButtons.forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));document.querySelectorAll('#skinPanel [data-tab]').forEach(el=>el.classList.toggle('tab-hidden',el.dataset.tab!==activeTab));}tabButtons.forEach(b=>b.onclick=()=>setTab(b.dataset.tab));addEventListener('keydown',e=>{if(['1','2','3','4'].includes(e.key)&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){setTab(e.key);if(skinPanel.hidden){skinPanel.hidden=false;skinPanel.classList.add('open')}}});setTab('1');
 const skinPanel=document.getElementById('skinPanel');skinPanel.hidden=true;skinPanel.classList.remove('open');document.getElementById('skinToggle').onclick=()=>{skinPanel.hidden=false;skinPanel.classList.add('open');skinPanel.scrollTop=0};document.getElementById('closeSkin').onclick=()=>{skinPanel.classList.remove('open');skinPanel.hidden=true};
 document.getElementById('fullscreen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
-function animate(){requestAnimationFrame(animate);root.rotation.y=rot;camera.position.set(Math.sin(0)*dist,3.05+tilt,dist);camera.lookAt(0,1.45,0);renderer.render(scene,camera)}setColors();preset('tactical');document.getElementById('preset').value='tactical';animate();
+
+/* Third-person game movement and Fortnite-like building */
+const keys={};let yaw=0,pitch=.18,velocityY=0,onGround=true,buildMode=false,pieceType='wall';
+const colliders=[];
+const blockMat=new THREE.MeshStandardMaterial({color:'#6d7888',roughness:.75});
+function addProp(x,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);colliders.push({x,z,w,d});return m}
+for(let i=0;i<18;i++){const a=i*2.399,r=7+(i%5)*2;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3&&Math.abs(z)<3)continue;addProp(x,z,1.3,1.4+(i%3)*.6,1.3,'#697d65')}
+for(let i=0;i<8;i++){const x=(i-4)*5;addProp(x,-15,3,2,2,'#777f88')}
+function setBuildMode(v){buildMode=v;document.getElementById('buildToggle').textContent=buildMode?'🧱 Строить: вкл.':'🧱 Строить: выкл.';document.getElementById('mobileBuild').textContent=buildMode?'✕ Строить':'🧱 Строить';document.querySelector('.gameStatus').textContent=buildMode?'СТРОИТЕЛЬСТВО · выбери блок и поставь':'РЕЖИМ ИГРЫ · WASD / B / 1–3'}
+document.getElementById('buildToggle').onclick=()=>setBuildMode(!buildMode);
+document.getElementById('mobileBuild').onclick=()=>setBuildMode(!buildMode);
+document.querySelectorAll('.piece').forEach(b=>b.onclick=()=>{pieceType=b.dataset.piece;document.querySelectorAll('.piece').forEach(x=>x.classList.toggle('active',x===b))});
+function placeBlock(){if(!buildMode)return;const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const p=root.position.clone().add(dir.multiplyScalar(3.2));p.x=Math.round(p.x/2)*2;p.z=Math.round(p.z/2)*2;let geo, y=0, rot=0;
+if(pieceType==='wall'){geo=new THREE.BoxGeometry(2,.0+2.6,.22);y=1.3}
+else if(pieceType==='floor'){geo=new THREE.BoxGeometry(2,.18,2);y=.1}
+else{geo=new THREE.BoxGeometry(2,.18,2.2);y=.9;rot=-.42}
+const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:pieceType==='wall'?'#9aa8b6':'#b0bbc7',roughness:.68,metalness:.12,transparent:true,opacity:.94}));mesh.position.set(p.x,y,p.z);mesh.rotation.x=rot;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)}
+document.getElementById('placeBuild').onclick=placeBlock;document.getElementById('mobilePlace').onclick=placeBlock;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyB')setBuildMode(!buildMode);if(e.code==='Digit1'){pieceType='wall'}if(e.code==='Digit2'){pieceType='floor'}if(e.code==='Digit3'){pieceType='ramp'}});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(buildMode&&!skinPanel?.classList.contains('open'))placeBlock();else if(innerWidth>700&&!skinPanel?.classList.contains('open'))renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=Math.max(-.25,Math.min(.65,pitch+e.movementY*.0018))}});
+let stickX=0,stickY=0,stickOn=false;const stickArea=document.getElementById('stickArea'),stick=document.getElementById('stick');
+stickArea.addEventListener('pointerdown',e=>{stickOn=true;stickArea.setPointerCapture(e.pointerId);moveStick(e)});
+stickArea.addEventListener('pointermove',e=>{if(stickOn)moveStick(e)});
+function moveStick(e){const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),k=Math.min(1,48/Math.max(1,len));stickX=dx/48*k;stickY=dy/48*k;stick.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}
+function releaseStick(){stickOn=false;stickX=stickY=0;stick.style.transform=''}
+stickArea.addEventListener('pointerup',releaseStick);stickArea.addEventListener('pointercancel',releaseStick);
+document.getElementById('mobileJump').addEventListener('pointerdown',()=>{if(onGround){velocityY=7;onGround=false}});
+let touchLook=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX>innerWidth*.42){touchLook={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&e.pointerId===touchLook.id){yaw-=(e.clientX-touchLook.x)*.006;pitch=Math.max(-.25,Math.min(.65,pitch+(e.clientY-touchLook.y)*.004));touchLook.x=e.clientX;touchLook.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',e=>{if(touchLook&&e.pointerId===touchLook.id)touchLook=null});
+function gameUpdate(dt){const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stickY;const side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stickX;const speed=(keys.ShiftLeft||keys.ShiftRight?8:5);const f=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),r=new THREE.Vector3(f.z,0,-f.x);const move=f.multiplyScalar(forward).add(r.multiplyScalar(side));if(move.length()>1)move.normalize();root.position.addScaledVector(move,speed*dt);
+if((keys.Space||keys.ArrowUp)&&onGround){velocityY=7;onGround=false}velocityY-=18*dt;root.position.y+=velocityY*dt;if(root.position.y<0){root.position.y=0;velocityY=0;onGround=true}
+const target=new THREE.Vector3(root.position.x-Math.sin(yaw)*7,root.position.y+2.8+pitch*3,root.position.z-Math.cos(yaw)*7);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(root.position.x,root.position.y+1.35,root.position.z);
+model.rotation.y=0;if(move.length()>.05){model.rotation.y=Math.atan2(move.x,move.z)-yaw}
+}
+
+let prev=performance.now();function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min(.04,(now-prev)/1000);prev=now;gameUpdate(dt);renderer.render(scene,camera)}setColors();preset('tactical');document.getElementById('preset').value='tactical';animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
