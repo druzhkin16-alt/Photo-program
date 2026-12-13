@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Maks Creative — редактор</title>
+<style>
+:root{color-scheme:dark;--bg:#101522;--panel:#1b2435;--line:#35445d;--text:#f4f7ff;--muted:#aab8cf;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#35456b,#101522 65%);color:var(--text);font:14px system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;max-width:1100px;margin:auto}header a{color:#d8d2ff;text-decoration:none;background:#29334a;padding:9px 12px;border-radius:11px}.brand{font-weight:900;font-size:19px}
+main{max-width:1100px;margin:auto;padding:0 14px 28px}.tabs{display:flex;gap:8px;margin:4px 0 12px}.tab,button,select{border:1px solid var(--line);background:#263149;color:white;border-radius:11px;padding:11px 14px;font:600 13px system-ui;cursor:pointer}.tab.active,.primary{background:linear-gradient(110deg,#725ff0,#a34ed0);border-color:transparent}.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.stage{position:relative;min-height:440px;background:linear-gradient(#8eb4d4 0 54%,#526e55 54% 100%);border:1px solid #53627a;border-radius:18px;overflow:hidden}.stage canvas{display:block;width:100%;height:100%;min-height:440px;touch-action:none}.hint{position:absolute;left:12px;bottom:10px;padding:8px 10px;background:#111827bb;border-radius:9px;color:#e5eaff;font-size:11px;pointer-events:none}.side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px}.side h2{font-size:15px;margin:0 0 12px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{padding:10px 6px}.field{margin:13px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;accent-color:var(--accent)}.field input[type=color]{height:40px;padding:3px}.field select{background:#121a29}.row{display:flex;gap:7px;flex-wrap:wrap}.row button{flex:1}.note{font-size:11px;color:var(--muted);line-height:1.45;margin-top:12px}.hidden{display:none!important}.status{color:#d6ccff;min-height:18px;margin-top:10px;font-size:12px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.stage,.stage canvas{min-height:390px}.side{order:2}.tools{grid-template-columns:repeat(4,1fr)}.tools button{font-size:11px;padding:9px 3px}}
+</style>
+</head>
+<body>
+<header><div class="brand">⚡ Maks Creative</div><a href="./index.html">← В Maks promt</a></header>
+<main>
+ <div class="tabs"><button class="tab active" id="skinTab">👕 Скин</button><button class="tab" id="buildTab">🧱 Строительство</button></div>
+ <div class="layout">
+  <div class="stage"><canvas id="scene"></canvas><div class="hint" id="hint">Поверни персонажа перетаскиванием. Меняй одежду справа.</div></div>
+  <aside class="side">
+   <section id="skinPanel">
+    <h2>Редактор скина</h2>
+    <div class="field"><label>Цвет костюма</label><input id="bodyColor" type="color" value="#6547d9"></div>
+    <div class="field"><label>Цвет шлема / волос</label><input id="headColor" type="color" value="#e7b94f"></div>
+    <div class="field"><label>Цвет обуви</label><input id="shoeColor" type="color" value="#242a3a"></div>
+    <div class="field"><label>Стиль</label><select id="style"><option value="hero">Герой</option><option value="ninja">Ниндзя</option><option value="robot">Робот</option></select></div>
+    <div class="row"><button id="randomSkin">🎲 Случайный скин</button><button id="resetSkin">Сбросить</button></div>
+    <div class="note">Это самостоятельный творческий редактор с простым 3D-подобным персонажем, не официальный редактор Fortnite.</div>
+   </section>
+   <section id="buildPanel" class="hidden">
+    <h2>Режим строительства</h2>
+    <div class="tools">
+     <button data-piece="wall">🧱 Стена</button><button data-piece="floor">▰ Пол</button><button data-piece="ramp">◢ Пандус</button><button data-piece="roof">⌂ Крыша</button>
+    </div>
+    <div class="field"><label>Материал</label><select id="material"><option value="#bd8a52">Дерево</option><option value="#8795a8">Камень</option><option value="#668da9">Металл</option></select></div>
+    <div class="field"><label>Цвет постройки</label><input id="pieceColor" type="color" value="#bd8a52"></div>
+    <div class="field"><label>Размер сетки</label><input id="gridSize" type="range" min="1" max="5" value="2"></div>
+    <div class="row"><button id="rotate">↻ Повернуть</button><button id="delete" class="primary">✕ Удалить</button></div>
+    <div class="row" style="margin-top:8px"><button id="clear">Очистить</button><button id="save">⬇ Скачать план</button></div>
+    <div class="note">Выбери стену, пол, пандус или крышу, затем нажми на площадку. Перетаскивай мышью или пальцем, чтобы вращать вид.</div>
+   </section>
+   <div class="status" id="status">Выбери режим.</div>
+  </aside>
+ </div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let mode='skin',yaw=-.45,drag=null,parts=[],selected=-1,tool='wall',rotation=0;
+const skin={body:'#6547d9',head:'#e7b94f',shoe:'#242a3a',style:'hero'};
+function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+function project(x,y,z){const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(w/12,h/8),c=Math.cos(yaw),s=Math.sin(yaw);return [w/2+(x*c-z*s)*scale,h*.67+(x*s+z*c)*scale-y*scale]}
+function poly(points,color,stroke='#182235'){ctx.beginPath();points.forEach((p,i)=>{const q=project(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
+function box(x,y,z,w,h,d,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[x-w/2,y+h,z-d/2],B=[x+w/2,y+h,z-d/2],C=[x+w/2,y+h,z+d/2],E=[x-w/2,y+h,z+d/2];poly([A,B,C,E],color);poly([a,b,B,A],shade(color,-22));poly([b,c,C,B],shade(color,-38))}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function drawGround(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#88afd0';ctx.fillRect(0,0,w,h*.54);ctx.fillStyle='#526e55';ctx.fillRect(0,h*.54,w,h*.46);for(let i=-8;i<=8;i++){const p1=project(i,0,-8),p2=project(i,0,8),p3=project(-8,0,i),p4=project(8,0,i);ctx.strokeStyle='#d5e5d044';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.moveTo(...p3);ctx.lineTo(...p4);ctx.stroke()}}
+function drawPerson(){const x=0,z=0;box(x,.05,z,.9,.42,.55,skin.shoe);box(x,.5,z,.9,1.05,.48,skin.body);box(x,1.65,z,.7,.7,.62,skin.head);box(-.65,.55,z,.3,.95,.32,skin.body);box(.65,.55,z,.3,.95,.32,skin.body);if(skin.style==='robot'){box(0,1.68,z,.76,.16,.68,'#b8c5d5');box(0,1.48,z,.12,.12,.06,'#2ee5ef')}else if(skin.style==='ninja'){box(0,1.75,z,.76,.2,.68,'#242a3a');box(0,1.55,z,.42,.08,.66,'#e34e63')}}
+function drawPart(p,i){ctx.save();if(p.type==='wall'){box(p.x,0,p.z,1.8,2,.16,p.color)}else if(p.type==='floor'){poly([[p.x-.9,.08,p.z-.9],[p.x+.9,.08,p.z-.9],[p.x+.9,.08,p.z+.9],[p.x-.9,.08,p.z+.9]],p.color)}else if(p.type==='roof'){poly([[p.x-.9,1.4,p.z-.9],[p.x,2.1,p.z-.9],[p.x,2.1,p.z+.9],[p.x-.9,1.4,p.z+.9]],p.color);poly([[p.x,2.1,p.z-.9],[p.x+.9,1.4,p.z-.9],[p.x+.9,1.4,p.z+.9],[p.x,2.1,p.z+.9]],shade(p.color,-18))}else{poly([[p.x-.9,0,p.z-.8],[p.x+.9,0,p.z-.8],[p.x+.9,1.6,p.z+.8],[p.x-.9,1.6,p.z+.8]],p.color)}if(i===selected){const q=project(p.x,2.3,p.z);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],10,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+function draw(){if(!canvas.clientWidth)return;drawGround();if(mode==='skin')drawPerson();else parts.forEach(drawPart)}
+function setMode(m){mode=m;$('skinPanel').classList.toggle('hidden',m!=='skin');$('buildPanel').classList.toggle('hidden',m!=='build');$('skinTab').classList.toggle('active',m==='skin');$('buildTab').classList.toggle('active',m==='build');$('hint').textContent=m==='skin'?'Поверни персонажа перетаскиванием. Меняй одежду справа.':'Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай для вращения.';draw()}
+$('skinTab').onclick=()=>setMode('skin');$('buildTab').onclick=()=>setMode('build');
+['bodyColor','headColor','shoeColor','style'].forEach((id)=>$(id).addEventListener('input',()=>{skin.body=$('bodyColor').value;skin.head=$('headColor').value;skin.shoe=$('shoeColor').value;skin.style=$('style').value;draw()}));
+$('randomSkin').onclick=()=>{const colors=['#6547d9','#e34e63','#168c82','#db8b32','#3482c9','#303846'];skin.body=colors[Math.floor(Math.random()*colors.length)];skin.head=colors[Math.floor(Math.random()*colors.length)];skin.shoe=colors[Math.floor(Math.random()*colors.length)];$('bodyColor').value=skin.body;$('headColor').value=skin.head;$('shoeColor').value=skin.shoe;draw()};
+$('resetSkin').onclick=()=>{skin.body='#6547d9';skin.head='#e7b94f';skin.shoe='#242a3a';skin.style='hero';$('bodyColor').value=skin.body;$('headColor').value=skin.head;$('shoeColor').value=skin.shoe;$('style').value='hero';draw()};
+document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{tool=b.dataset.piece;$('status').textContent='Выбрано: '+b.textContent.trim()});
+$('material').onchange=()=>{$('pieceColor').value=$('material').value};
+$('rotate').onclick=()=>{rotation=(rotation+1)%4;if(selected>=0)parts[selected].rotation=rotation;draw()};
+$('delete').onclick=()=>{if(selected>=0){parts.splice(selected,1);selected=-1;draw()}};
+$('clear').onclick=()=>{parts=[];selected=-1;draw();$('status').textContent='Площадка очищена.'};
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(drag.moved){yaw+=dx*.009;drag.x=e.clientX;drag.y=e.clientY;draw()}});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=drag.moved;drag=null;if(mode==='build'&&!moved){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left-canvas.clientWidth/2,z=e.clientY-r.top-canvas.clientHeight*.67;const scale=Math.min(canvas.clientWidth/12,canvas.clientHeight/8);const gx=Math.round((x/scale)*Math.cos(yaw)+(z/scale)*Math.sin(yaw)),gz=Math.round((-x/scale)*Math.sin(yaw)+(z/scale)*Math.cos(yaw));parts.push({type:tool,x:Math.round(gx/2)*2,z:Math.round(gz/2)*2,color:$('pieceColor').value,rotation});selected=parts.length-1;draw();$('status').textContent='Деталь добавлена.'}});
+$('save').onclick=()=>{const data={version:1,parts};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maks-build.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='План постройки скачан.'};
+new ResizeObserver(resize).observe(canvas);resize();
+})();
+</script>
+</body></html>
