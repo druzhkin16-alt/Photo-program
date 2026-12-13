@@ -1,80 +1,105 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111827">
-<title>Maks Creative — редактор</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101522"><title>Maks Creative — редактор персонажей</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2435;--line:#35445d;--text:#f4f7ff;--muted:#aab8cf;--accent:#8b7cff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#35456b,#101522 65%);color:var(--text);font:14px system-ui,-apple-system,sans-serif}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;max-width:1100px;margin:auto}header a{color:#d8d2ff;text-decoration:none;background:#29334a;padding:9px 12px;border-radius:11px}.brand{font-weight:900;font-size:19px}
-main{max-width:1100px;margin:auto;padding:0 14px 28px}.tabs{display:flex;gap:8px;margin:4px 0 12px}.tab,button,select{border:1px solid var(--line);background:#263149;color:white;border-radius:11px;padding:11px 14px;font:600 13px system-ui;cursor:pointer}.tab.active,.primary{background:linear-gradient(110deg,#725ff0,#a34ed0);border-color:transparent}.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}.stage{position:relative;min-height:440px;background:linear-gradient(#8eb4d4 0 54%,#526e55 54% 100%);border:1px solid #53627a;border-radius:18px;overflow:hidden}.stage canvas{display:block;width:100%;height:100%;min-height:440px;touch-action:none}.hint{position:absolute;left:12px;bottom:10px;padding:8px 10px;background:#111827bb;border-radius:9px;color:#e5eaff;font-size:11px;pointer-events:none}.side{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px}.side h2{font-size:15px;margin:0 0 12px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{padding:10px 6px}.field{margin:13px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;accent-color:var(--accent)}.field input[type=color]{height:40px;padding:3px}.field select{background:#121a29}.row{display:flex;gap:7px;flex-wrap:wrap}.row button{flex:1}.note{font-size:11px;color:var(--muted);line-height:1.45;margin-top:12px}.hidden{display:none!important}.status{color:#d6ccff;min-height:18px;margin-top:10px;font-size:12px}
-@media(max-width:720px){.layout{grid-template-columns:1fr}.stage,.stage canvas{min-height:390px}.side{order:2}.tools{grid-template-columns:repeat(4,1fr)}.tools button{font-size:11px;padding:9px 3px}}
-</style>
-</head>
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,sans-serif}
+body{background:radial-gradient(ellipse at 50% -20%,#35456b,#101522 65%)}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #ffffff18;background:#101522cc}
+.brand{font-size:19px;font-weight:950;letter-spacing:.3px}header a{color:#ddd7ff;text-decoration:none;background:#29334a;padding:9px 13px;border-radius:10px}
+main{max-width:1600px;margin:auto;padding:14px 18px 22px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.tabs{display:flex;gap:8px}
+button,select{border:1px solid var(--line);background:#263149;color:white;border-radius:10px;padding:10px 13px;font:650 13px system-ui;cursor:pointer}
+button:hover{filter:brightness(1.18)}button.active,.primary{background:linear-gradient(110deg,#725ff0,#a34ed0);border-color:transparent}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:stretch}
+.stage{position:relative;min-width:0;height:calc(100vh - 125px);min-height:560px;max-height:1050px;background:#8eb4d4;border:1px solid #53627a;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #0005}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:14px;bottom:13px;padding:9px 12px;background:#111827d9;border:1px solid #ffffff22;border-radius:9px;color:#e5eaff;font-size:12px;pointer-events:none}
+.fullscreen{position:absolute;right:13px;top:13px;background:#111827d9;border:1px solid #ffffff44}
+.side{height:calc(100vh - 125px);min-height:560px;max-height:1050px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}
+.side h2{font-size:16px;margin:0 0 13px}.side h3{font-size:12px;color:#b9c5dc;text-transform:uppercase;letter-spacing:.8px;margin:18px 0 8px}
+.field{margin:11px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;accent-color:var(--accent)}.field input[type=color]{height:38px;padding:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2 button{padding:10px 5px}.row{display:flex;gap:8px}.row button{flex:1}
+.presetgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.preset{display:flex;align-items:center;gap:8px;text-align:left;padding:9px;background:#121b2b}.swatch{width:25px;height:25px;border-radius:8px;border:1px solid #ffffff55;flex:none}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}.status{color:#d6ccff;min-height:20px;margin-top:10px;font-size:12px}.hidden{display:none!important}
+body:fullscreen main{max-width:none;padding:10px;height:calc(100vh - 58px)}body:fullscreen .layout{height:calc(100vh - 90px)}body:fullscreen .stage,body:fullscreen .side{height:100%;max-height:none}
+@media(max-width:850px){header{height:54px;padding:0 12px}main{padding:10px}.layout{grid-template-columns:1fr}.stage{height:58vh;min-height:390px}.side{height:auto;min-height:0;max-height:none}.topbar{align-items:flex-start;flex-direction:column}.side .presetgrid{grid-template-columns:repeat(2,1fr)}}
+</style></head>
 <body>
 <header><div class="brand">⚡ Maks Creative</div><a href="./index.html">← В Maks promt</a></header>
 <main>
- <div class="tabs"><button class="tab active" id="skinTab">👕 Скин</button><button class="tab" id="buildTab">🧱 Строительство</button></div>
- <div class="layout">
-  <div class="stage"><canvas id="scene"></canvas><div class="hint" id="hint">Поверни персонажа перетаскиванием. Меняй одежду справа.</div></div>
-  <aside class="side">
-   <section id="skinPanel">
-    <h2>Редактор скина</h2>
-    <div class="field"><label>Цвет костюма</label><input id="bodyColor" type="color" value="#6547d9"></div>
-    <div class="field"><label>Цвет шлема / волос</label><input id="headColor" type="color" value="#e7b94f"></div>
-    <div class="field"><label>Цвет обуви</label><input id="shoeColor" type="color" value="#242a3a"></div>
-    <div class="field"><label>Стиль</label><select id="style"><option value="hero">Герой</option><option value="ninja">Ниндзя</option><option value="robot">Робот</option></select></div>
-    <div class="row"><button id="randomSkin">🎲 Случайный скин</button><button id="resetSkin">Сбросить</button></div>
-    <div class="note">Это самостоятельный творческий редактор с простым 3D-подобным персонажем, не официальный редактор Fortnite.</div>
-   </section>
-   <section id="buildPanel" class="hidden">
-    <h2>Режим строительства</h2>
-    <div class="tools">
-     <button data-piece="wall">🧱 Стена</button><button data-piece="floor">▰ Пол</button><button data-piece="ramp">◢ Пандус</button><button data-piece="roof">⌂ Крыша</button>
-    </div>
-    <div class="field"><label>Материал</label><select id="material"><option value="#bd8a52">Дерево</option><option value="#8795a8">Камень</option><option value="#668da9">Металл</option></select></div>
-    <div class="field"><label>Цвет постройки</label><input id="pieceColor" type="color" value="#bd8a52"></div>
-    <div class="field"><label>Размер сетки</label><input id="gridSize" type="range" min="1" max="5" value="2"></div>
-    <div class="row"><button id="rotate">↻ Повернуть</button><button id="delete" class="primary">✕ Удалить</button></div>
-    <div class="row" style="margin-top:8px"><button id="clear">Очистить</button><button id="save">⬇ Скачать план</button></div>
-    <div class="note">Выбери стену, пол, пандус или крышу, затем нажми на площадку. Перетаскивай мышью или пальцем, чтобы вращать вид.</div>
-   </section>
-   <div class="status" id="status">Выбери режим.</div>
-  </aside>
- </div>
-</main>
+<div class="topbar"><div class="tabs"><button class="active" id="skinTab">👕 Персонаж</button><button id="buildTab">🧱 Строительство</button></div><div class="row"><button id="fullscreen">⛶ На весь экран</button></div></div>
+<div class="layout">
+<div class="stage" id="stage"><canvas id="scene"></canvas><div class="hint" id="hint">Вращай персонажа мышью. Выбирай костюм и детали справа.</div><button class="fullscreen" id="stageFull">⛶</button></div>
+<aside class="side">
+<section id="skinPanel"><h2>Гардероб персонажа</h2>
+<h3>Готовые образы</h3><div class="presetgrid" id="presets"></div>
+<h3>Настрой внешний вид</h3>
+<div class="field"><label>Костюм</label><input id="bodyColor" type="color" value="#2877c7"></div>
+<div class="field"><label>Шлем / волосы</label><input id="headColor" type="color" value="#f0bd54"></div>
+<div class="field"><label>Обувь</label><input id="shoeColor" type="color" value="#202b40"></div>
+<div class="field"><label>Дополнительная броня</label><input id="armorColor" type="color" value="#e2e8f0"></div>
+<div class="field"><label>Тип головы</label><select id="headType"><option value="hair">Причёска</option><option value="helmet">Боевой шлем</option><option value="mask">Маска</option><option value="hood">Капюшон</option></select></div>
+<div class="field"><label>Аксессуар за спиной</label><select id="backpack"><option value="pack">Тактический рюкзак</option><option value="wings">Энергокрылья</option><option value="cape">Плащ</option><option value="none">Без аксессуара</option></select></div>
+<div class="field"><label>Стиль костюма</label><select id="style"><option value="hero">Боец</option><option value="ninja">Ниндзя</option><option value="robot">Киборг</option><option value="space">Космонавт</option></select></div>
+<div class="row"><button id="randomSkin" class="primary">🎲 Случайный образ</button><button id="resetSkin">Сброс</button></div>
+<div class="note">Образы оригинальные, в духе ярких костюмов королевской битвы. Это не официальные скины Fortnite и не копии игровых моделей.</div>
+</section>
+<section id="buildPanel" class="hidden"><h2>Строительство</h2><h3>Выбери деталь</h3>
+<div class="tools"><button data-piece="wall">🧱 Стена</button><button data-piece="floor">▰ Пол</button><button data-piece="ramp">◢ Пандус</button><button data-piece="roof">⌂ Крыша</button></div>
+<div class="field"><label>Материал</label><select id="material"><option value="#bd8a52">Дерево</option><option value="#8795a8">Камень</option><option value="#668da9">Металл</option></select></div>
+<div class="field"><label>Цвет</label><input id="pieceColor" type="color" value="#bd8a52"></div>
+<div class="row"><button id="rotate">↻ Повернуть</button><button id="delete" class="primary">✕ Удалить</button></div>
+<div class="row" style="margin-top:8px"><button id="clear">Очистить</button><button id="save">⬇ Скачать план</button></div>
+<div class="note">Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай мышью для вращения вида.</div></section>
+<div class="status" id="status">Выбери образ персонажа.</div>
+</aside></div></main>
 <script>
-(()=>{
-const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
-const $=id=>document.getElementById(id);
-let mode='skin',yaw=-.45,drag=null,parts=[],selected=-1,tool='wall',rotation=0;
-const skin={body:'#6547d9',head:'#e7b94f',shoe:'#242a3a',style:'hero'};
+(()=>{const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+let mode='skin',yaw=-.38,drag=null,parts=[],selected=-1,tool='wall',rotation=0;
+const defaults={body:'#2877c7',head:'#f0bd54',shoe:'#202b40',armor:'#e2e8f0',headType:'hair',backpack:'pack',style:'hero'};
+const skin={...defaults};
+const presets=[
+{name:'Штурмовик',body:'#2877c7',head:'#d6b17c',shoe:'#202b40',armor:'#e6edf7',style:'hero',headType:'helmet',backpack:'pack'},
+{name:'Ночной ниндзя',body:'#25283c',head:'#d94c67',shoe:'#101522',armor:'#69758d',style:'ninja',headType:'hood',backpack:'cape'},
+{name:'Неоновый рейдер',body:'#b23ce0',head:'#53f2db',shoe:'#20243c',armor:'#f1cf46',style:'space',headType:'helmet',backpack:'wings'},
+{name:'Пустынный боец',body:'#b77b42',head:'#e9c18d',shoe:'#493c31',armor:'#d7b889',style:'hero',headType:'hood',backpack:'pack'},
+{name:'Киборг X',body:'#4b647b',head:'#c8d8e9',shoe:'#202a38',armor:'#38d7e8',style:'robot',headType:'helmet',backpack:'pack'},
+{name:'Ледяной',body:'#83cce8',head:'#e7f7ff',shoe:'#315d82',armor:'#e7fbff',style:'space',headType:'helmet',backpack:'wings'},
+{name:'Огненный',body:'#bd3b2e',head:'#ffbd42',shoe:'#332333',armor:'#f28b34',style:'hero',headType:'mask',backpack:'cape'},
+{name:'Разведчик',body:'#526b4c',head:'#c7a77e',shoe:'#343c31',armor:'#a7b48b',style:'ninja',headType:'hood',backpack:'pack'}];
+function apply(p){Object.assign(skin,p);['body','head','shoe','armor'].forEach(k=>$(k+'Color').value=skin[k]);['headType','backpack','style'].forEach(k=>$(k).value=skin[k]);draw()}
+presets.forEach((p)=>{const b=document.createElement('button');b.className='preset';b.innerHTML='<span class="swatch" style="background:'+p.body+'"></span><span>'+p.name+'</span>';b.onclick=()=>apply(p);$('presets').appendChild(b)});
 function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
-function project(x,y,z){const w=canvas.clientWidth,h=canvas.clientHeight,scale=Math.min(w/12,h/8),c=Math.cos(yaw),s=Math.sin(yaw);return [w/2+(x*c-z*s)*scale,h*.67+(x*s+z*c)*scale-y*scale]}
-function poly(points,color,stroke='#182235'){ctx.beginPath();points.forEach((p,i)=>{const q=project(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
-function box(x,y,z,w,h,d,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[x-w/2,y+h,z-d/2],B=[x+w/2,y+h,z-d/2],C=[x+w/2,y+h,z+d/2],E=[x-w/2,y+h,z+d/2];poly([A,B,C,E],color);poly([a,b,B,A],shade(color,-22));poly([b,c,C,B],shade(color,-38))}
-function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
-function drawGround(){const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#88afd0';ctx.fillRect(0,0,w,h*.54);ctx.fillStyle='#526e55';ctx.fillRect(0,h*.54,w,h*.46);for(let i=-8;i<=8;i++){const p1=project(i,0,-8),p2=project(i,0,8),p3=project(-8,0,i),p4=project(8,0,i);ctx.strokeStyle='#d5e5d044';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.moveTo(...p3);ctx.lineTo(...p4);ctx.stroke()}}
-function drawPerson(){const x=0,z=0;box(x,.05,z,.9,.42,.55,skin.shoe);box(x,.5,z,.9,1.05,.48,skin.body);box(x,1.65,z,.7,.7,.62,skin.head);box(-.65,.55,z,.3,.95,.32,skin.body);box(.65,.55,z,.3,.95,.32,skin.body);if(skin.style==='robot'){box(0,1.68,z,.76,.16,.68,'#b8c5d5');box(0,1.48,z,.12,.12,.06,'#2ee5ef')}else if(skin.style==='ninja'){box(0,1.75,z,.76,.2,.68,'#242a3a');box(0,1.55,z,.42,.08,.66,'#e34e63')}}
-function drawPart(p,i){ctx.save();if(p.type==='wall'){box(p.x,0,p.z,1.8,2,.16,p.color)}else if(p.type==='floor'){poly([[p.x-.9,.08,p.z-.9],[p.x+.9,.08,p.z-.9],[p.x+.9,.08,p.z+.9],[p.x-.9,.08,p.z+.9]],p.color)}else if(p.type==='roof'){poly([[p.x-.9,1.4,p.z-.9],[p.x,2.1,p.z-.9],[p.x,2.1,p.z+.9],[p.x-.9,1.4,p.z+.9]],p.color);poly([[p.x,2.1,p.z-.9],[p.x+.9,1.4,p.z-.9],[p.x+.9,1.4,p.z+.9],[p.x,2.1,p.z+.9]],shade(p.color,-18))}else{poly([[p.x-.9,0,p.z-.8],[p.x+.9,0,p.z-.8],[p.x+.9,1.6,p.z+.8],[p.x-.9,1.6,p.z+.8]],p.color)}if(i===selected){const q=project(p.x,2.3,p.z);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],10,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+function project(x,y,z){const w=canvas.clientWidth,h=canvas.clientHeight,scl=Math.min(w/10,h/6.5),c=Math.cos(yaw),s=Math.sin(yaw);return [w/2+(x*c-z*s)*scl,h*.72+(x*s+z*c)*scl-y*scl]}
+function shade(hex,a){let n=parseInt(hex.slice(1),16),v=[n>>16,(n>>8)&255,n&255].map(x=>Math.max(0,Math.min(255,x+a)));return '#'+v.map(x=>x.toString(16).padStart(2,'0')).join('')}
+function polygon(pts,color,stroke='#182235'){ctx.beginPath();pts.forEach((p,i)=>{let q=project(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
+function block(x,y,z,w,h,d,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[x-w/2,y+h,z-d/2],B=[x+w/2,y+h,z-d/2],C=[x+w/2,y+h,z+d/2],E=[x-w/2,y+h,z+d/2];polygon([A,B,C,E],color);polygon([a,b,B,A],shade(color,-22));polygon([b,c,C,B],shade(color,-38))}
+function line3(a,b,color,width){const p=project(...a),q=project(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke()}
+function oval(x,y,z,rx,ry,color){const p=project(x,y,z),scale=Math.min(canvas.clientWidth/10,canvas.clientHeight/6.5);ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(p[0],p[1],rx*scale,ry*scale,0,0,Math.PI*2);ctx.fill()}
+function drawGround(){let w=canvas.clientWidth,h=canvas.clientHeight;let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#83b5dd');g.addColorStop(.57,'#c0d8e8');g.addColorStop(.571,'#657c58');g.addColorStop(1,'#344b3b');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);for(let i=-9;i<=9;i++){line3([i,0,-9],[i,0,9],'#d9e8d833',1);line3([-9,0,i],[9,0,i],'#d9e8d833',1)}}
+function drawPerson(){const s=skin;/* backpack behind body */if(s.backpack==='pack')block(0,.95,-.43,.68,.85,.25,shade(s.armor,-25));if(s.backpack==='cape'){polygon([[-.42,1.5,-.35],[.42,1.5,-.35],[.52,.15,-.38],[-.5,.15,-.38]],'#a52f54')}if(s.backpack==='wings'){polygon([[-.4,1.35,-.3],[-1.25,2,-.25],[-.9,.65,-.25]],'#55d9f0');polygon([[.4,1.35,-.3],[1.25,2,-.25],[.9,.65,-.25]],'#55d9f0')}
+/* legs and boots */block(-.25,.05,0,.34,.78,.38,s.body);block(.25,.05,0,.34,.78,.38,s.body);block(-.25,.02,.08,.42,.2,.55,s.shoe);block(.25,.02,.08,.42,.2,.55,s.shoe);line3([-.25,.35,.2],[-.25,.58,.2],s.armor,.09*canvas.clientWidth/10);line3([.25,.35,.2],[.25,.58,.2],s.armor,.09*canvas.clientWidth/10);
+/* torso */block(0,.82,0,.9,.95,.48,s.body);block(0,1.12,.255,.58,.42,.07,s.armor);block(0,.72,.26,.45,.18,.07,shade(s.armor,-35));block(0,.55,.27,.68,.13,.06,s.shoe);
+/* shoulders, arms, gloves */block(-.62,1.18,0,.38,.42,.42,s.armor);block(.62,1.18,0,.38,.42,.42,s.armor);block(-.68,.62,0,.28,.62,.3,s.body);block(.68,.62,0,.28,.62,.3,s.body);block(-.68,.27,.04,.32,.2,.34,s.shoe);block(.68,.27,.04,.32,.2,.34,s.shoe);
+/* head */block(0,1.82,0,.62,.68,.58,s.head);if(s.headType==='helmet'){block(0,2.25,0,.76,.2,.7,s.armor);block(0,2.12,.29,.58,.12,.08,shade(s.armor,-35))}else if(s.headType==='hood'){block(0,2.12,-.04,.78,.55,.68,shade(s.body,-28));block(0,1.98,.3,.5,.18,.08,s.head)}else if(s.headType==='mask'){block(0,1.9,.31,.52,.25,.1,s.armor)}else{block(0,2.34,-.03,.68,.16,.62,shade(s.head,-30));block(-.27,2.2,0,.16,.2,.58,shade(s.head,-25))}
+if(s.style==='robot'){block(0,1.98,.32,.38,.12,.08,'#39e4f2');oval(-.13,2.06,.34,.045,.045,'#4df5ff');oval(.13,2.06,.34,.045,.045,'#4df5ff')}else{oval(-.14,2.05,.31,.045,.045,'#182235');oval(.14,2.05,.31,.045,.045,'#182235');line3([-.08,1.91,.32],[.08,1.91,.32],'#603b36',.025*canvas.clientWidth/10)}
+/* costume emblem */oval(0,1.35,.31,.12,.12,s.style==='ninja'?'#f34d6d':'#f6d45c');}
+function drawPart(p,i){if(p.type==='wall')block(p.x,0,p.z,1.8,2,.16,p.color);else if(p.type==='floor')polygon([[p.x-.9,.08,p.z-.9],[p.x+.9,.08,p.z-.9],[p.x+.9,.08,p.z+.9],[p.x-.9,.08,p.z+.9]],p.color);else if(p.type==='roof'){polygon([[p.x-.9,1.4,p.z-.9],[p.x,2.1,p.z-.9],[p.x,2.1,p.z+.9],[p.x-.9,1.4,p.z+.9]],p.color);polygon([[p.x,2.1,p.z-.9],[p.x+.9,1.4,p.z-.9],[p.x+.9,1.4,p.z+.9],[p.x,2.1,p.z+.9]],shade(p.color,-18))}else polygon([[p.x-.9,0,p.z-.8],[p.x+.9,0,p.z-.8],[p.x+.9,1.6,p.z+.8],[p.x-.9,1.6,p.z+.8]],p.color);if(i===selected){let q=project(p.x,2.3,p.z);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q[0],q[1],10,0,Math.PI*2);ctx.stroke()}}
 function draw(){if(!canvas.clientWidth)return;drawGround();if(mode==='skin')drawPerson();else parts.forEach(drawPart)}
-function setMode(m){mode=m;$('skinPanel').classList.toggle('hidden',m!=='skin');$('buildPanel').classList.toggle('hidden',m!=='build');$('skinTab').classList.toggle('active',m==='skin');$('buildTab').classList.toggle('active',m==='build');$('hint').textContent=m==='skin'?'Поверни персонажа перетаскиванием. Меняй одежду справа.':'Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай для вращения.';draw()}
+function setMode(m){mode=m;$('skinPanel').classList.toggle('hidden',m!=='skin');$('buildPanel').classList.toggle('hidden',m!=='build');$('skinTab').classList.toggle('active',m==='skin');$('buildTab').classList.toggle('active',m==='build');$('hint').textContent=m==='skin'?'Вращай персонажа мышью. Выбирай костюм и детали справа.':'Нажми на площадку, чтобы поставить выбранную деталь. Перетаскивай для вращения.';draw()}
 $('skinTab').onclick=()=>setMode('skin');$('buildTab').onclick=()=>setMode('build');
-['bodyColor','headColor','shoeColor','style'].forEach((id)=>$(id).addEventListener('input',()=>{skin.body=$('bodyColor').value;skin.head=$('headColor').value;skin.shoe=$('shoeColor').value;skin.style=$('style').value;draw()}));
-$('randomSkin').onclick=()=>{const colors=['#6547d9','#e34e63','#168c82','#db8b32','#3482c9','#303846'];skin.body=colors[Math.floor(Math.random()*colors.length)];skin.head=colors[Math.floor(Math.random()*colors.length)];skin.shoe=colors[Math.floor(Math.random()*colors.length)];$('bodyColor').value=skin.body;$('headColor').value=skin.head;$('shoeColor').value=skin.shoe;draw()};
-$('resetSkin').onclick=()=>{skin.body='#6547d9';skin.head='#e7b94f';skin.shoe='#242a3a';skin.style='hero';$('bodyColor').value=skin.body;$('headColor').value=skin.head;$('shoeColor').value=skin.shoe;$('style').value='hero';draw()};
-document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{tool=b.dataset.piece;$('status').textContent='Выбрано: '+b.textContent.trim()});
-$('material').onchange=()=>{$('pieceColor').value=$('material').value};
-$('rotate').onclick=()=>{rotation=(rotation+1)%4;if(selected>=0)parts[selected].rotation=rotation;draw()};
-$('delete').onclick=()=>{if(selected>=0){parts.splice(selected,1);selected=-1;draw()}};
+['bodyColor','headColor','shoeColor','armorColor','headType','backpack','style'].forEach(id=>$(id).addEventListener('input',()=>{skin.body=$('bodyColor').value;skin.head=$('headColor').value;skin.shoe=$('shoeColor').value;skin.armor=$('armorColor').value;skin.headType=$('headType').value;skin.backpack=$('backpack').value;skin.style=$('style').value;draw()}));
+$('randomSkin').onclick=()=>apply(presets[Math.floor(Math.random()*presets.length)]);$('resetSkin').onclick=()=>apply(defaults);
+document.querySelectorAll('[data-piece]').forEach(b=>b.onclick=()=>{tool=b.dataset.piece;$('status').textContent='Выбрано: '+b.textContent.trim()});$('material').onchange=()=>{$('pieceColor').value=$('material').value};
+$('rotate').onclick=()=>{rotation=(rotation+1)%4;if(selected>=0)parts[selected].rotation=rotation;draw()};$('delete').onclick=()=>{if(selected>=0){parts.splice(selected,1);selected=-1;draw()}};
 $('clear').onclick=()=>{parts=[];selected=-1;draw();$('status').textContent='Площадка очищена.'};
-canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(drag.moved){yaw+=dx*.009;drag.x=e.clientX;drag.y=e.clientY;draw()}});
-canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=drag.moved;drag=null;if(mode==='build'&&!moved){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left-canvas.clientWidth/2,z=e.clientY-r.top-canvas.clientHeight*.67;const scale=Math.min(canvas.clientWidth/12,canvas.clientHeight/8);const gx=Math.round((x/scale)*Math.cos(yaw)+(z/scale)*Math.sin(yaw)),gz=Math.round((-x/scale)*Math.sin(yaw)+(z/scale)*Math.cos(yaw));parts.push({type:tool,x:Math.round(gx/2)*2,z:Math.round(gz/2)*2,color:$('pieceColor').value,rotation});selected=parts.length-1;draw();$('status').textContent='Деталь добавлена.'}});
-$('save').onclick=()=>{const data={version:1,parts};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maks-build.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='План постройки скачан.'};
-new ResizeObserver(resize).observe(canvas);resize();
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;if(drag.moved){yaw+=dx*.008;drag.x=e.clientX;drag.y=e.clientY;draw()}});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;let moved=drag.moved;drag=null;if(mode==='build'&&!moved){let r=canvas.getBoundingClientRect(),x=e.clientX-r.left-canvas.clientWidth/2,z=e.clientY-r.top-canvas.clientHeight*.72,sc=Math.min(canvas.clientWidth/10,canvas.clientHeight/6.5),gx=Math.round((x/sc)*Math.cos(yaw)+(z/sc)*Math.sin(yaw)),gz=Math.round((-x/sc)*Math.sin(yaw)+(z/sc)*Math.cos(yaw));parts.push({type:tool,x:Math.round(gx/2)*2,z:Math.round(gz/2)*2,color:$('pieceColor').value,rotation});selected=parts.length-1;draw();$('status').textContent='Деталь добавлена.'}});
+$('save').onclick=()=>{let blob=new Blob([JSON.stringify({version:2,parts},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maks-build.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='План постройки скачан.'};
+async function fullscreen(){try{if(!document.fullscreenElement)await $('stage').requestFullscreen();else await document.exitFullscreen()}catch(e){$('status').textContent='Полный экран недоступен в этом браузере.'}setTimeout(resize,150)}
+$('fullscreen').onclick=fullscreen;$('stageFull').onclick=fullscreen;document.addEventListener('fullscreenchange',()=>setTimeout(resize,100));
+new ResizeObserver(resize).observe(canvas);window.addEventListener('resize',resize);apply(presets[0]);resize();
 })();
-</script>
-</body></html>
+</script></body></html>
