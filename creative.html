@@ -57,13 +57,13 @@
 <script type="module">
 const THREE=await (async()=>{try{return await import('https://unpkg.com/three@0.160.0/build/three.module.js')}catch(e){return await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')}})();
 const host=document.getElementById('view'),scene=new THREE.Scene();scene.background=new THREE.Color('#202b40');
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);camera.position.set(0,3.2,-7);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,78);camera.position.set(0,3.2,-7);
 const renderer=new THREE.WebGLRenderer({antialias:true});const isMobile=matchMedia('(max-width:700px)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.15:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight('#dceeff','#39465d',2.2));const key=new THREE.DirectionalLight('#fff0d6',3);key.position.set(-4,8,6);key.castShadow=!isMobile;key.shadow.mapSize.set(isMobile?512:1024, isMobile?512:1024);scene.add(key);const rim=new THREE.DirectionalLight('#6c8cff',2);rim.position.set(5,4,-5);scene.add(rim);
 
 // Bright stylized battle-royale island: ocean, rolling terrain, roads and named POIs.
 scene.background=new THREE.Color('#8bc9f2');
-scene.fog=new THREE.Fog('#b9dcf1',145,340);
+scene.fog=new THREE.Fog('#b9dcf1',34,76);
 const hemi=new THREE.HemisphereLight('#e9f8ff','#64744d',1.25);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff2d6',2.4);sun.position.set(-65,95,35);sun.castShadow=!isMobile;sun.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 // Ocean
