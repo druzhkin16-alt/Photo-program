@@ -19,7 +19,52 @@ function home(){show('home')}function openOnline(){show('online')}function openG
 function flip(){reverse=!reverse;draw()}function resetGame(){g.reset();done=false;pick=null;targets=[];draw();if(mode==='online'&&conn)send()}
 function draw(){let b=document.getElementById('board');b.innerHTML='';let ranks=reverse?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0],files=reverse?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];ranks.forEach((r,i)=>files.forEach((f,j)=>{let sq=String.fromCharCode(97+f)+(r+1),p=g.board()[r][f],d=document.createElement('div');d.className='sq '+((i+j)%2?'dark':'light')+(pick===sq?' sel':'')+(targets.includes(sq)?' hint':'');if(p){let s=document.createElement('span');s.className=p.color==='w'?'white':'black';s.textContent=symbols[p.color+p.type];d.append(s)}d.onclick=()=>tap(sq);b.append(d)}));document.getElementById('status').textContent=g.isCheckmate()?'Мат!':g.isDraw()?'Ничья':g.isCheck()?'Шах!':'Ход '+(g.turn()==='w'?'белых':'чёрных');document.getElementById('moves').textContent=g.history().map((x,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+x).join('   ');if(g.isGameOver()&&!done){done=true;result()}}
 function tap(s){if(done)return;if(mode==='online'&&g.turn()!==color)return;let p=g.get(s);if(pick&&targets.includes(s)){let m=g.move({from:pick,to:s,promotion:'q'});pick=null;targets=[];if(m){draw();if(mode==='online')send();else if(mode==='bot'&&g.turn()==='b')setTimeout(bot,400)}return}if(p&&p.color===g.turn()){pick=s;targets=g.moves({square:s,verbose:true}).map(x=>x.to)}else{pick=null;targets=[]}draw()}
-function bot(){if(g.isGameOver())return;let ms=g.moves({verbose:true});ms.sort((a,b)=>((b.captured?({p:1,n:3,b:3,r:5,q:9}[b.captured]||0):0)+(b.san.includes('+')?1:0)+Math.random())-((a.captured?({p:1,n:3,b:3,r:5,q:9}[a.captured]||0):0)+(a.san.includes('+')?1:0)+Math.random()));g.move(ms[0]);draw()}
+const pieceValue={p:100,n:320,b:335,r:500,q:900,k:20000};
+function evaluate(pos){
+ if(pos.isCheckmate()) return -100000;
+ if(pos.isDraw()) return 0;
+ let score=0, board=pos.board();
+ for(let r=0;r<8;r++) for(let f=0;f<8;f++){
+  const p=board[r][f]; if(!p) continue;
+  let v=pieceValue[p.type]||0;
+  const center=3.5-(Math.abs(3.5-r)+Math.abs(3.5-f))/2;
+  if(p.type==='n'||p.type==='b') v+=center*9;
+  if(p.type==='p') v+=(p.color==='b'?(6-r):(r-1))*5;
+  score+=(p.color==='b'?v:-v);
+ }
+ return pos.turn()==='b'?score:-score;
+}
+function negamax(pos,depth,alpha,beta){
+ if(pos.isCheckmate()) return -100000-depth;
+ if(pos.isDraw()) return 0;
+ if(depth<=0) return evaluate(pos);
+ const moves=pos.moves({verbose:true});
+ moves.sort((a,b)=>(b.captured?pieceValue[b.captured]||0:0)-(a.captured?pieceValue[a.captured]||0:0));
+ let best=-Infinity;
+ for(const m of moves){
+  const child=new Chess(pos.fen());
+  child.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+  const value=-negamax(child,depth-1,-beta,-alpha);
+  if(value>best) best=value;
+  if(value>alpha) alpha=value;
+  if(alpha>=beta) break;
+ }
+ return best;
+}
+function bot(){
+ if(g.isGameOver())return;
+ const moves=g.moves({verbose:true});
+ let best=-Infinity, choices=[];
+ for(const m of moves){
+  const child=new Chess(g.fen());
+  child.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+  const value=-negamax(child,3,-Infinity,Infinity);
+  if(value>best){best=value;choices=[m]}else if(value===best)choices.push(m);
+ }
+ const chosen=choices[Math.floor(Math.random()*choices.length)]||moves[0];
+ g.move({from:chosen.from,to:chosen.to,promotion:chosen.promotion||'q'});
+ draw();
+}
 function undo(){if(mode==='online')return;g.undo();if(mode==='bot'&&g.turn()==='b')g.undo();done=false;draw()}
 function result(){if(mode!=='bot')return;let score=g.isCheckmate()?(g.turn()==='b'?1:0):.5;finishEffect(score===1);let old=elo(),exp=1/(1+10**((1250-old)/400)),d=Math.round(24*(score-exp));saveElo(Math.max(100,old+d));document.getElementById('change').textContent=(d>=0?'+':'')+d+' Elo'}
 function netmsg(s){document.getElementById('net').textContent=s}
