@@ -46,7 +46,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 
 /* Dramatic king-fall checkmate animation */
 .chess-box{position:relative}
-.mate-celebration{display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:20px;background:radial-gradient(circle at 50% 42%,#56316eeF,#100b1df5 70%);overflow:hidden;text-align:center;padding:24px}
+.mate-celebration{display:none;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;flex-direction:column;gap:12px;border-radius:20px;background:radial-gradient(circle at 50% 42%,#5b101b,#050308 72%);overflow:hidden;text-align:center;padding:24px}.mate-celebration.scary{background:radial-gradient(circle at 50% 42%,#8d0718,#050308 72%);animation:scary-flash .18s steps(2) 5}.mate-celebration.scary .mate-king{font-size:clamp(150px,42vw,240px);filter:drop-shadow(0 0 25px #ff001e);animation:scary-face .45s cubic-bezier(.2,.8,.2,1) both}.mate-celebration.scary .mate-title{font-size:clamp(48px,13vw,76px);color:#fff;text-shadow:0 0 12px #f00,0 0 35px #f00;letter-spacing:5px}.mate-celebration.win{background:radial-gradient(circle at 50% 42%,#315d36,#080d09 72%)}@keyframes scary-flash{50%{filter:brightness(2)}}@keyframes scary-face{0%{transform:scale(.05);opacity:0}65%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
 .mate-celebration.show{display:flex;animation:mate-flash .45s ease-out both}
 .mate-king{font-size:clamp(100px,28vw,170px);line-height:1;display:block;transform-origin:50% 90%;filter:drop-shadow(0 12px 12px #0009);animation:king-collapse 1.65s cubic-bezier(.2,.8,.25,1) both}
 .mate-title{font-size:clamp(28px,8vw,42px);font-weight:950;letter-spacing:2px;color:#ffe4a8;text-shadow:0 3px 18px #ff5ca8aa;animation:mate-title .6s .35s both}
@@ -131,10 +131,10 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 <div class="chess-modal" id="chessModal" role="dialog" aria-modal="true" aria-label="Шахматы против бота">
  <div class="chess-box">
   <div class="chess-head"><h2>♟ Шахматы с ботом</h2><button id="closeChessBtn" aria-label="Закрыть">✕</button></div>
-  <div class="chess-info"><span id="chessTurn">Ваш ход — белые</span><label>Сложность <select id="chessLevel" style="background:#120f1c;color:white;border:1px solid #4a405d;border-radius:8px;padding:7px"><option value="1">Лёгкая</option><option value="2" selected>Средняя</option><option value="3">Сложная</option></select></label></div>
+  <div class="chess-info"><span id="chessTurn">Ваш ход — белые</span><label>Сложность <select id="chessLevel" style="background:#120f1c;color:white;border:1px solid #4a405d;border-radius:8px;padding:7px"><option value="2">Средняя</option><option value="3" selected>Сложная</option><option value="4">Максимальная</option></select></label></div>
   <div class="chess-board" id="chessBoard"></div>
   <div class="chess-status" id="chessStatus">Вы играете белыми. Сделайте первый ход.</div>
-  <div class="mate-celebration" id="mateCelebration" aria-live="assertive"><span class="mate-spark one">✨</span><span class="mate-spark two">💥</span><span class="mate-spark three">⭐</span><span class="mate-spark four">✨</span><span class="mate-king" id="mateKing">♚</span><div class="mate-title">ШАХ И МАТ!</div><div class="mate-sub" id="mateSub">Король пал. Победа!</div><button id="mateContinueBtn" class="primary" style="margin-top:12px">Продолжить</button></div>
+  <div class="mate-celebration" id="mateCelebration" aria-live="assertive"><span class="mate-king" id="mateKing">😱</span><div class="mate-title" id="mateTitle">МАТ</div><div class="mate-sub" id="mateSub">Бот поставил мат.</div><button id="mateContinueBtn" class="primary" style="margin-top:12px">Продолжить</button></div>
   <div class="chess-controls"><button id="chessNewBtn" class="primary">↻ Новая партия</button><button id="chessUndoBtn">↶ Отменить ход</button></div>
   <div class="note">Игра работает прямо в браузере. Создание видео продолжится в фоне, пока открыта эта игра. Не закрывай вкладку.</div>
  </div>
@@ -152,11 +152,11 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
  function celebrateMate(){
   const layer=$('mateCelebration');
   if(!layer||!chess.in_checkmate())return;
-  const king=$('mateKing');
-  // chess.turn() is the side that has been checkmated.
-  king.textContent=chess.turn()==='w'?'♔':'♚';
-  $('mateSub').textContent=chess.turn()==='w'?'Король белых пал. Победил бот!':'Король чёрных пал. Ты победил!';
-  layer.classList.remove('show');void layer.offsetWidth;layer.classList.add('show');
+  const lost=chess.turn()==='w';
+  $('mateKing').textContent=lost?'😱':'🏆';
+  $('mateTitle').textContent=lost?'МАТ':'ПОБЕДА!';
+  $('mateSub').textContent=lost?'Бот поставил мат.':'Ты поставил мат боту!';
+  layer.classList.remove('show','scary','win');layer.classList.add(lost?'scary':'win');void layer.offsetWidth;layer.classList.add('show');
  }
  function resultText(){
   if(chess.in_checkmate())return chess.turn()==='w'?'Мат! Победил бот.':'Мат! Ты победил!';
@@ -211,7 +211,9 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
   return score;
  }
  function minimax(depth,alpha,beta,maximizing){
-  if(depth===0||chess.game_over())return evaluate();
+  if(chess.in_checkmate())return chess.turn()==='b'?-100000:100000;
+  if(chess.in_draw())return 0;
+  if(depth===0)return evaluate();
   const moves=chess.moves({verbose:true});
   if(maximizing){
    let best=-Infinity;
@@ -234,7 +236,6 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
     chess.move(m);
     let score=minimax(Math.max(0,depth-1),-Infinity,Infinity,false);
     chess.undo();
-    score+=Math.random()*7;
     if(score>best+0.01){best=score;choices=[m]}else if(Math.abs(score-best)<0.01)choices.push(m);
    }
    const move=choices[Math.floor(Math.random()*choices.length)];
