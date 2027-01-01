@@ -131,7 +131,7 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
 <div class="chess-modal" id="chessModal" role="dialog" aria-modal="true" aria-label="Шахматы против бота">
  <div class="chess-box">
   <div class="chess-head"><h2>♟ Шахматы с ботом</h2><button id="closeChessBtn" aria-label="Закрыть">✕</button></div>
-  <div class="chess-info"><span id="chessTurn">Ваш ход — белые</span><label>Сложность <select id="chessLevel" style="background:#120f1c;color:white;border:1px solid #4a405d;border-radius:8px;padding:7px"><option value="2">Средняя</option><option value="3" selected>Сложная</option><option value="4">Максимальная</option></select></label></div>
+  <div class="chess-info"><span id="chessTurn">Ваш ход — белые</span><label>Сложность <select id="chessLevel" style="background:#120f1c;color:white;border:1px solid #4a405d;border-radius:8px;padding:7px"><option value="2">Средняя</option><option value="3">Сложная</option><option value="4" selected>Максимальная</option></select></label></div>
   <div class="chess-board" id="chessBoard"></div>
   <div class="chess-status" id="chessStatus">Вы играете белыми. Сделайте первый ход.</div>
   <div class="mate-celebration" id="mateCelebration" aria-live="assertive"><span class="mate-king" id="mateKing">😱</span><div class="mate-title" id="mateTitle">МАТ</div><div class="mate-sub" id="mateSub">Бот поставил мат.</div><button id="mateContinueBtn" class="primary" style="margin-top:12px">Продолжить</button></div>
@@ -229,17 +229,30 @@ footer{text-align:center;color:#80778f;font-size:11px;padding:6px 10px 20px}
   if(chess.game_over())return;
   thinking=true;render();
   setTimeout(()=>{
-   const depth=+$('chessLevel').value;
-   const moves=chess.moves({verbose:true});
-   let best=-Infinity,choices=[];
+   const level=+$('chessLevel').value;
+   const depth=level===2?3:level===3?4:5;
+   let moves=chess.moves({verbose:true});
+   // First priority: never overlook an immediate checkmate.
    for(const m of moves){
-    chess.move(m);
-    let score=minimax(Math.max(0,depth-1),-Infinity,Infinity,false);
+    chess.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+    const matesNow=chess.in_checkmate();
     chess.undo();
-    if(score>best+0.01){best=score;choices=[m]}else if(Math.abs(score-best)<0.01)choices.push(m);
+    if(matesNow){
+     chess.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+     thinking=false;render();status(resultText());celebrateMate();return;
+    }
    }
-   const move=choices[Math.floor(Math.random()*choices.length)];
-   if(move)chess.move({from:move.from,to:move.to,promotion:move.promotion||'q'});
+   // Search forcing moves first; avoid random weak moves among equal scores.
+   const order=m=>((m.captured?values[m.captured]*10-values[m.piece]:0)+(m.promotion?values[m.promotion]:0)+(m.san.includes('+')?80:0));
+   moves.sort((a,b)=>order(b)-order(a));
+   let best=-Infinity,bestMove=null;
+   for(const m of moves){
+    chess.move({from:m.from,to:m.to,promotion:m.promotion||'q'});
+    const score=minimax(depth-1,-Infinity,Infinity,false);
+    chess.undo();
+    if(score>best){best=score;bestMove=m}
+   }
+   if(bestMove)chess.move({from:bestMove.from,to:bestMove.to,promotion:bestMove.promotion||'q'});
    thinking=false;render();status(resultText());
    if(chess.in_checkmate())celebrateMate();
   },30);
