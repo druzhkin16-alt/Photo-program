@@ -21,7 +21,7 @@ function draw(){let b=document.getElementById('board');b.innerHTML='';let ranks=
 function tap(s){if(done)return;if(mode==='online'&&g.turn()!==color)return;let p=g.get(s);if(pick&&targets.includes(s)){let m=g.move({from:pick,to:s,promotion:'q'});pick=null;targets=[];if(m){draw();if(mode==='online')send();else if(mode==='bot'&&g.turn()==='b')setTimeout(bot,400)}return}if(p&&p.color===g.turn()){pick=s;targets=g.moves({square:s,verbose:true}).map(x=>x.to)}else{pick=null;targets=[]}draw()}
 function bot(){if(g.isGameOver())return;let ms=g.moves({verbose:true});ms.sort((a,b)=>((b.captured?({p:1,n:3,b:3,r:5,q:9}[b.captured]||0):0)+(b.san.includes('+')?1:0)+Math.random())-((a.captured?({p:1,n:3,b:3,r:5,q:9}[a.captured]||0):0)+(a.san.includes('+')?1:0)+Math.random()));g.move(ms[0]);draw()}
 function undo(){if(mode==='online')return;g.undo();if(mode==='bot'&&g.turn()==='b')g.undo();done=false;draw()}
-function result(){if(mode!=='bot')return;let score=g.isCheckmate()?(g.turn()==='b'?1:0):.5,old=elo(),exp=1/(1+10**((1250-old)/400)),d=Math.round(24*(score-exp));saveElo(Math.max(100,old+d));document.getElementById('change').textContent=(d>=0?'+':'')+d+' Elo'}
+function result(){if(mode!=='bot')return;let score=g.isCheckmate()?(g.turn()==='b'?1:0):.5;finishEffect(score===1);let old=elo(),exp=1/(1+10**((1250-old)/400)),d=Math.round(24*(score-exp));saveElo(Math.max(100,old+d));document.getElementById('change').textContent=(d>=0?'+':'')+d+' Elo'}
 function netmsg(s){document.getElementById('net').textContent=s}
 function clean(){if(conn){conn.close();conn=null}if(peer){peer.destroy();peer=null}}
 function send(){if(conn&&conn.open)conn.send(g.fen())}
@@ -29,4 +29,29 @@ function wire(){conn.on('data',fen=>{if(g.load(fen))draw()});conn.on('close',()=
 function host(){clean();let id=(document.getElementById('room').value.trim()||'maks-'+Math.floor(1000+Math.random()*9000)).replace(/\s/g,'');document.getElementById('room').value=id;color='w';peer=new Peer(id);peer.on('open',()=>netmsg('Комната '+id+' создана. Отправь код другу.'));peer.on('connection',c=>{conn=c;wire();netmsg('Друг подключён! Ты белыми.');g.reset();openGame('online')});peer.on('error',e=>netmsg('Ошибка: '+e.type))}
 function join(){clean();let id=document.getElementById('room').value.trim();if(!id){netmsg('Введи код комнаты');return}color='b';peer=new Peer();peer.on('open',()=>{conn=peer.connect(id);conn.on('open',()=>{wire();netmsg('Подключено! Ты чёрными.');openGame('online')})});peer.on('error',e=>netmsg('Не удалось подключиться: '+e.type))}
 saveElo(elo());draw();window.addEventListener('beforeunload',clean);
-</script></body></html>
+</script>
+<style>
+#finishFX{position:fixed;inset:0;z-index:9999;display:none;place-items:center;background:#050608eF;text-align:center;padding:20px}
+#finishFX.show{display:grid;animation:fxFade .12s ease-out}
+#finishFX .fxcard{animation:fxPop .32s cubic-bezier(.2,1.8,.4,1);font-weight:900}
+#finishFX .fxface{font-size:min(48vw,260px);line-height:1;filter:drop-shadow(0 0 24px #ff253d)}
+#finishFX .fxtext{font-size:clamp(32px,8vw,76px);color:#fff;text-shadow:0 0 18px #ff173d,3px 3px #8b0019}
+#finishFX.win{background:radial-gradient(circle,#174b2beF,#06140beF)}
+#finishFX.win .fxface{filter:drop-shadow(0 0 25px #65ff8b)}
+#finishFX.win .fxtext{color:#8cffaa;text-shadow:0 0 20px #21d45b}
+@keyframes fxPop{0%{transform:scale(.08) rotate(-12deg)}65%{transform:scale(1.12) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes fxFade{from{opacity:0}to{opacity:1}}
+</style>
+<div id="finishFX" onclick="closeFinish()"><div class="fxcard"><div class="fxface" id="fxFace">😱</div><div class="fxtext" id="fxText">ШАХ И МАТ</div><p style="color:#fff;font-size:15px">Нажми, чтобы закрыть</p></div></div>
+<script>
+function finishEffect(win){
+ const el=document.getElementById('finishFX');
+ el.className=win?'show win':'show';
+ document.getElementById('fxFace').textContent=win?'🏆':'😱';
+ document.getElementById('fxText').textContent=win?'ПОБЕДА!':'ШАХ И МАТ';
+ if(win){for(let i=0;i<34;i++){const c=document.createElement('i');c.textContent=['✦','★','♛'][i%3];c.style.cssText='position:fixed;left:'+Math.random()*100+'%;top:-30px;color:#'+['7cff9b','ffd75e','ffffff'][i%3]+';font-size:25px;animation:fall '+(1+Math.random()*2)+'s linear forwards';el.append(c)}}
+}
+function closeFinish(){const el=document.getElementById('finishFX');el.className='';el.querySelectorAll('i').forEach(x=>x.remove())}
+</script>
+<style>@keyframes fall{to{transform:translateY(110vh) rotate(500deg);opacity:0}}</style>
+</body></html>
